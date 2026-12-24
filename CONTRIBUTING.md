@@ -8,17 +8,17 @@ Agar 3 anggota (dan AI agent masing-masing) tidak saling menimpa kode, setiap an
 
 ### Rayhan — Lead, Gatekeeper `main`, & Area Publik
 - **Branch utama yang dikontrol:** `main` (hanya Rayhan yang boleh melakukan merge ke `main`).
-- **Tanggung jawab:** Landing Page kampanye aktif, alur donasi ringkas + QRIS simulasi, route Pratinjau (`/preview/[slug]`), animasi GSAP/Lenis, dan review akhir sebelum masuk `main`.
+- **Tanggung jawab:** Landing Page kampanye aktif, alur donasi ringkas + QRIS simulasi, route Pratinjau (`/preview/$slug`), animasi GSAP/Lenis, dan review akhir sebelum masuk `main`.
 - **Folder milik sendiri:**
-  - `src/app/(public)/`
-  - `src/app/preview/`
+  - `src/routes/index.tsx`
+  - `src/routes/preview/`
   - `src/components/landing/`
   - `src/components/donation/`
 
 ### Rekan Admin — Admin Panel & CMS
 - **Tanggung jawab:** Halaman `/admin` (Login Demo + 5 menu sidebar: Ringkasan, Kampanye & CMS, Transaksi Donasi + Ekspor CSV, Penyaluran Dana, Pengaturan & Reset Demo).
 - **Folder milik sendiri:**
-  - `src/app/admin/`
+  - `src/routes/admin/`
   - `src/components/admin/`
 
 ### Rekan Backend / QA / Proposal — Data, Supabase, & Dokumentasi Lomba
@@ -29,7 +29,7 @@ Agar 3 anggota (dan AI agent masing-masing) tidak saling menimpa kode, setiap an
   - `src/types/`
   - `docs/`
 
-### Aturan File Bersama (`package.json`, `next.config.*`, `src/types/`, `src/lib/`)
+### Aturan File Bersama (`package.json`, `vite.config.*`, `src/components/ui/`, `src/types/`, `src/lib/`)
 - Perubahan pada file bersama **wajib koordinasi dulu** di grup tim dan dibuat dalam **PR kecil terpisah** ke `staging` sebelum dipakai cabang fitur lain.
 - Jika fitur Landing atau Admin butuh tabel/kolom baru, **ajukan ke Rekan Backend** agar `src/types/` dan `supabase/` diperbarui satu pintu.
 

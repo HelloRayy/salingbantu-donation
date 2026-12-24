@@ -19,11 +19,11 @@ Jangan mengedit file kode sebelum user menjawab.
 
 ### B. Batas Folder (Strict Boundary)
 Edit hanya folder milik role yang dikonfirmasi user:
-- **Landing / Publik (Rayhan):** `src/app/(public)/`, `src/app/preview/`, `src/components/landing/`, `src/components/donation/`
-- **Admin Panel & CMS:** `src/app/admin/`, `src/components/admin/`
+- **Landing / Publik (Rayhan):** `src/routes/index.tsx`, `src/routes/preview/`, `src/components/landing/`, `src/components/donation/`
+- **Admin Panel & CMS:** `src/routes/admin/`, `src/components/admin/`
 - **Backend / QA / Proposal:** `supabase/`, `src/lib/`, `src/types/`, `docs/`
 
-Jika tugas mengharuskan menyentuh **file di luar folder role** atau **file bersama** (`package.json`, `package-lock.json`, `next.config.*`, `tsconfig.json`, `src/types/`, `src/lib/`, `supabase/`):
+Jika tugas mengharuskan menyentuh **file di luar folder role** atau **file bersama** (`package.json`, `pnpm-lock.yaml`, `vite.config.*`, `tsconfig.json`, `src/components/ui/`, `src/types/`, `src/lib/`, `supabase/`):
 - **BERHENTI.** Jangan langsung mengedit.
 - Tanya user apakah perubahan itu sudah dikoordinasikan dengan pemilik folder / tim.
 
@@ -41,5 +41,5 @@ Jika tugas mengharuskan menyentuh **file di luar folder role** atau **file bersa
 ## 3. Verifikasi Wajib Sebelum Buka PR
 Sebelum menyarankan/membuka PR ke `staging`, jalankan dan laporkan hasilnya ke user:
 1. `git diff --stat staging...HEAD` (pastikan tidak ada file di luar folder role).
-2. `npm run lint` dan `npm run build` (jika `package.json` sudah ada; wajib lolos tanpa error).
+2. `pnpm lint` dan `pnpm build` (wajib lolos tanpa error).
 3. Cek ulang diff untuk memastikan tidak ada kode debug, secret/API key yang ter-commit, atau error TypeScript.

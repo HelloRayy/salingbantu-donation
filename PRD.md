@@ -9,14 +9,15 @@
 - **Deadline:** 6 Januari 2027 (konfirmasi CP untuk selisih 6 Jan vs 10 Jan 2027 pukul 23.59 WIB).
 
 ## 2. Stack Teknologi yang Disepakati
-- **Framework & Bahasa:** Next.js (App Router) + TypeScript.
-- **Styling:** Tailwind CSS.
+- **Framework & Bahasa:** TanStack Start + SolidJS + TypeScript + Vite.
+- **Package Manager & Linter:** `pnpm` + ESLint.
+- **Styling & Komponen UI:** Tailwind CSS v4 + `@kobalte/core` (komponen headless/shadcn-style untuk SolidJS) + `lucide-solid`.
 - **Animasi (Gaya `powa.snp.agency`):**
   - `gsap` + `ScrollTrigger` untuk animasi berbasis scroll dan transisi dramatis di landing page.
   - `lenis` untuk smooth scrolling.
-  - `framer-motion` (atau `motion`) untuk transisi UI, modal form donasi, QRIS, dan tab Admin.
+  - CSS/WAAPI & Solid transition untuk micro-interaction UI, modal form donasi, QRIS, dan tab Admin.
 - **Backend & Penyimpanan:** Supabase (PostgreSQL Database, Auth untuk Admin, dan Storage untuk upload gambar hero, galeri, serta bukti penyaluran).
-- **Ikon & Grafik:** `lucide-react` dan `recharts`.
+- **Grafik:** `chart.js` / `echarts` (atau SVG ringan untuk kompatibilitas native SolidJS).
 - **Hosting:** Vercel.
 
 ## 3. Pengguna & Akses
