@@ -11,26 +11,26 @@ export function LandingHeader(props: { onDonateClick?: () => void }) {
         <img
           src="/assets/powa/logo.svg"
           alt="People Opposing Women Abuse"
-          class="h-[34px] sm:h-[41px] w-auto brightness-0 invert"
+          class="h-[34px] sm:h-[42px] w-auto brightness-0 invert"
         />
       </Link>
 
       <nav class="pointer-events-auto flex items-center gap-6 sm:gap-8">
-        <button
-          type="button"
-          onClick={() => props.onDonateClick?.()}
-          class="text-white text-sm sm:text-[15px] font-medium underline underline-offset-4 decoration-1 hover:opacity-75 transition-opacity cursor-pointer"
-        >
-          Donate
-        </button>
         <a
           href="https://www.powa.co.za/contact/"
           target="_blank"
           rel="noreferrer"
-          class="text-white text-sm sm:text-[15px] font-medium underline underline-offset-4 decoration-1 hover:opacity-75 transition-opacity"
+          class="text-white text-[11px] sm:text-[12px] font-semibold uppercase tracking-[0.06em] underline underline-offset-4 decoration-1 hover:opacity-75 transition-opacity"
         >
-          Contact
+          GET IN TOUCH
         </a>
+        <button
+          type="button"
+          onClick={() => props.onDonateClick?.()}
+          class="text-white text-[11px] sm:text-[12px] font-semibold uppercase tracking-[0.06em] underline underline-offset-4 decoration-1 hover:opacity-75 transition-opacity cursor-pointer"
+        >
+          DONATE HERE
+        </button>
       </nav>
     </header>
   )
