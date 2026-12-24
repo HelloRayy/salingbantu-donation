@@ -28,10 +28,10 @@ export function HeroSection(props: HeroSectionProps) {
       if (bgRef && sectionRef) {
         gsap.fromTo(
           bgRef,
-          { scale: 1.04, yPercent: 0 },
+          { scale: 1, yPercent: 0 },
           {
-            scale: 1,
-            yPercent: 16,
+            scale: 1.08,
+            yPercent: 0,
             ease: 'none',
             scrollTrigger: {
               trigger: sectionRef,
