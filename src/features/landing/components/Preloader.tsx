@@ -29,6 +29,7 @@ function waitForImage(img: HTMLImageElement, done: () => void) {
 export function Preloader(props: { onComplete?: () => void }) {
   const [percent, setPercent] = createSignal(0)
   const [done, setDone] = createSignal(false)
+  let rootContainerRef: HTMLDivElement | undefined
   let bgPlaneRef: HTMLDivElement | undefined
   let waterfallRef: HTMLDivElement | undefined
 
@@ -86,8 +87,17 @@ export function Preloader(props: { onComplete?: () => void }) {
           ease: 'power2.out',
           duration: 2.1,
           onComplete: () => {
-            setDone(true)
             props.onComplete?.()
+            if (rootContainerRef) {
+              gsap.to(rootContainerRef, {
+                opacity: 0,
+                duration: 0.3,
+                ease: 'power2.out',
+                onComplete: () => setDone(true),
+              })
+            } else {
+              setDone(true)
+            }
           },
         },
       )
@@ -154,6 +164,7 @@ export function Preloader(props: { onComplete?: () => void }) {
 
   return (
     <div
+      ref={rootContainerRef}
       aria-hidden={done()}
       class="fixed inset-0 z-50 pointer-events-none"
       style={{ display: done() ? 'none' : 'block' }}
@@ -177,10 +188,7 @@ export function Preloader(props: { onComplete?: () => void }) {
                 alt="WaterfallImageAnimation"
                 class="w-full h-full object-cover"
                 style={{
-                  transform:
-                    idx() === 0
-                      ? 'translateY(calc(var(--p) * -10%)) scale(1.05)'
-                      : 'translateY(calc(var(--p) * -10%))',
+                  transform: 'translateY(calc(var(--p) * -10%))',
                 }}
               />
               {idx() === 0 && (
