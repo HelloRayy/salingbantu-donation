@@ -52,8 +52,9 @@ export function HeroSection(props: HeroSectionProps) {
     if (!props.ready || hasAnimated || !contentRef) return
     hasAnimated = true
 
+    // Exact POWA fade-in shadow transition (1.4s ease)
     if (scrimRef) {
-      gsap.to(scrimRef, { opacity: 1, duration: 1.0, ease: 'power2.out' })
+      gsap.to(scrimRef, { opacity: 1, duration: 1.4, ease: 'power2.out' })
     }
 
     const words = contentRef.querySelectorAll('.powa-word')
@@ -82,7 +83,7 @@ export function HeroSection(props: HeroSectionProps) {
       ref={sectionRef}
       class="relative h-[100svh] w-full overflow-hidden bg-black text-white flex flex-col justify-center items-center"
     >
-      {/* Background photo kept vivid like target screenshot */}
+      {/* Background photo */}
       <img
         ref={bgRef}
         src="/assets/powa/hero.jpeg"
@@ -90,7 +91,7 @@ export function HeroSection(props: HeroSectionProps) {
         class="absolute inset-0 h-full w-full object-cover object-center will-change-transform"
       />
 
-      {/* Light scrim matching real bright blue sky + subtle bottom depth */}
+      {/* Exact POWA fade-in shadow overlay: subtle full tint + bottom 63% gradient (0 -> rgba(0,0,0,0.5)) */}
       <div
         ref={scrimRef}
         aria-hidden="true"
@@ -98,20 +99,20 @@ export function HeroSection(props: HeroSectionProps) {
       >
         <div class="absolute inset-0 bg-black/15" />
         <div
-          class="absolute bottom-0 left-0 right-0 h-[45%]"
+          class="absolute bottom-0 left-0 right-0 h-[63%]"
           style={{
-            background: 'linear-gradient(180deg, transparent, rgba(0,0,0,0.42))',
+            background: 'linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.5) 100%)',
           }}
         />
       </div>
 
-      {/* Centered lockup matching screenshot exact geometry */}
+      {/* Exact Land_content geometry: centered, top offset 2.5625rem, gap 1rem */}
       <div
         ref={contentRef}
-        class="relative z-10 flex flex-col items-center text-center px-4 sm:px-6 mt-[6vh]"
+        class="relative z-10 top-[max(2.5625rem,28.7px)] flex flex-col items-center justify-center text-center px-[max(1.5rem,16.8px)] gap-[max(0.75rem,8.4px)] md:gap-[max(1rem,11.2px)]"
       >
-        {/* Title: CREATE + DONATE (bold italic single line) */}
-        <h1 class="font-black italic uppercase whitespace-nowrap text-[clamp(2.5rem,9.1vw,8.5rem)] leading-[0.86] tracking-[-0.02em] text-white">
+        {/* H1: exact Figtree 800 italic, line-height 80% */}
+        <h1 class="font-extrabold italic uppercase whitespace-nowrap text-[max(3.375rem,37.8px)] md:text-[min(9.2vw,max(8.75rem,98px))] leading-[0.8] tracking-[-0.02em] text-white">
           <For each={TITLE_WORDS}>
             {(word, i) => (
               <>
@@ -129,8 +130,8 @@ export function HeroSection(props: HeroSectionProps) {
           </For>
         </h1>
 
-        {/* Subtitle: single line matching exact width under CREATE + DONATE */}
-        <span class="mt-2 sm:mt-2.5 font-extrabold italic uppercase sm:whitespace-nowrap text-[clamp(1.1rem,3.85vw,3.65rem)] leading-[0.9] tracking-[-0.02em] text-white">
+        {/* Subtitle: exact Figtree 800 italic, max(4.1875rem,46.9px), line-height 80%, tracking -0.02em */}
+        <span class="font-extrabold italic uppercase sm:whitespace-nowrap text-[max(2rem,22.4px)] md:text-[min(4.0vw,max(4.1875rem,46.9px))] leading-[0.8] tracking-[-0.02em] text-white">
           <For each={SUBTITLE_WORDS}>
             {(word, i) => (
               <>
@@ -148,8 +149,8 @@ export function HeroSection(props: HeroSectionProps) {
           </For>
         </span>
 
-        {/* Description paragraph */}
-        <p class="mt-5 sm:mt-6 max-w-[540px] text-[12px] sm:text-[14px] leading-[1.35] font-normal text-white/95 text-center">
+        {/* Description: exact max(35rem,392px), line-height 105% desktop / 115% mobile */}
+        <p class="mt-[max(1rem,11.2px)] max-w-[max(24.375rem,273px)] md:max-w-[max(35rem,392px)] text-[13px] sm:text-[14.5px] leading-[1.15] md:leading-[1.05] font-normal text-white/95 text-center">
           <For each={DESCRIPTION_WORDS}>
             {(word, i) => (
               <>
