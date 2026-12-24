@@ -1,3 +1,4 @@
-// Barrel export untuk fitur Landing / Publik (Milik Rayhan)
-// Ekspor komponen utama landing, form donasi, QRIS, dan preview dari sini.
-export {}
+export { Preloader } from './components/Preloader'
+export { LandingHeader } from './components/LandingHeader'
+export { HeroSection } from './components/HeroSection'
+export { useSmoothScroll } from './hooks/useSmoothScroll'
