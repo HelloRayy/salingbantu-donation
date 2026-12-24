@@ -13,6 +13,19 @@ const WATERFALL_SOURCES = [
   '/assets/powa/preloader-8.webp',
 ]
 
+function waitForImage(img: HTMLImageElement, done: () => void) {
+  if (img.complete) {
+    done()
+    return
+  }
+  if (typeof img.decode === 'function') {
+    img.decode().then(done, done)
+  } else {
+    img.addEventListener('load', done, { once: true })
+    img.addEventListener('error', done, { once: true })
+  }
+}
+
 export function Preloader(props: { onComplete?: () => void }) {
   const [percent, setPercent] = createSignal(0)
   const [done, setDone] = createSignal(false)
@@ -23,8 +36,14 @@ export function Preloader(props: { onComplete?: () => void }) {
     const progress = { current: 0 }
     let waterfallTween: gsap.core.Tween | undefined
     let waterfallTl: gsap.core.Timeline | undefined
+    let percentTween: gsap.core.Tween | undefined
+    let waterfallStarted = false
+    let disposed = false
 
     const startWaterfall = () => {
+      if (waterfallStarted || disposed) return
+      waterfallStarted = true
+
       if (!waterfallRef) {
         setDone(true)
         props.onComplete?.()
@@ -74,26 +93,60 @@ export function Preloader(props: { onComplete?: () => void }) {
       )
     }
 
-    const percentTween = gsap.to(progress, {
-      current: 1,
-      duration: 2,
-      ease: 'power2.out',
-      overwrite: 'auto',
-      onUpdate: () => {
-        if (bgPlaneRef) {
-          bgPlaneRef.style.setProperty('--preloader-p', String(progress.current))
-        }
-        setPercent(Math.round(100 * progress.current))
-      },
-      onComplete: () => {
-        if (progress.current === 1) {
-          startWaterfall()
-        }
-      },
-    })
+    const animatePercentTo = (target: number) => {
+      percentTween?.kill()
+      percentTween = gsap.to(progress, {
+        current: target,
+        duration: target === 1 ? 1.6 : 0.6,
+        ease: 'power2.out',
+        overwrite: 'auto',
+        onUpdate: () => {
+          if (bgPlaneRef) {
+            bgPlaneRef.style.setProperty('--preloader-p', String(progress.current))
+          }
+          setPercent(Math.round(100 * progress.current))
+        },
+        onComplete: () => {
+          if (progress.current >= 0.999) {
+            progress.current = 1
+            if (bgPlaneRef) bgPlaneRef.style.setProperty('--preloader-p', '1')
+            setPercent(100)
+            startWaterfall()
+          }
+        },
+      })
+    }
+
+    // Track real decode/load progress of every waterfall image
+    const imgs = waterfallRef
+      ? Array.from(waterfallRef.querySelectorAll('img'))
+      : []
+    const total = Math.max(imgs.length, 1)
+    let loadedCount = 0
+
+    if (imgs.length === 0) {
+      animatePercentTo(1)
+    } else {
+      imgs.forEach((img) => {
+        waitForImage(img, () => {
+          if (disposed) return
+          loadedCount += 1
+          animatePercentTo(loadedCount / total)
+        })
+      })
+    }
+
+    // Safety fallback so preloader never hangs if a network asset stalls
+    const fallbackTimer = window.setTimeout(() => {
+      if (!disposed && !waterfallStarted) {
+        animatePercentTo(1)
+      }
+    }, 5000)
 
     onCleanup(() => {
-      percentTween.kill()
+      disposed = true
+      window.clearTimeout(fallbackTimer)
+      percentTween?.kill()
       waterfallTween?.kill()
       waterfallTl?.kill()
     })
