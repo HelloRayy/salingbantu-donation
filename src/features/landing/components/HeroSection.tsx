@@ -91,28 +91,28 @@ export function HeroSection(props: HeroSectionProps) {
         class="absolute inset-0 h-full w-full object-cover object-center will-change-transform"
       />
 
-      {/* Exact POWA fade-in shadow overlay: subtle full tint + bottom 63% gradient (0 -> rgba(0,0,0,0.5)) */}
+      {/* Exact POWA fade-in shadow overlay: 38% full tint + bottom 63% gradient (0 -> rgba(0,0,0,0.65)) */}
       <div
         ref={scrimRef}
         aria-hidden="true"
         class="absolute inset-0 pointer-events-none select-none opacity-0"
       >
-        <div class="absolute inset-0 bg-black/15" />
+        <div class="absolute inset-0 bg-black/38" />
         <div
           class="absolute bottom-0 left-0 right-0 h-[63%]"
           style={{
-            background: 'linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.5) 100%)',
+            background: 'linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.65) 100%)',
           }}
         />
       </div>
 
-      {/* Exact Land_content geometry: centered, top offset 2.5625rem, gap 1rem */}
+      {/* Exact Land_content geometry locked to 1520x848 target measurements */}
       <div
         ref={contentRef}
-        class="relative z-10 top-[max(2.5625rem,28.7px)] flex flex-col items-center justify-center text-center px-[max(1.5rem,16.8px)] gap-[max(0.75rem,8.4px)] md:gap-[max(1rem,11.2px)]"
+        class="relative z-10 top-[max(2.5625rem,28.7px)] flex flex-col items-center justify-center text-center px-[max(1.5rem,16.8px)] gap-[12px] md:gap-[15px]"
       >
-        {/* H1: exact Figtree 800 italic, line-height 80% */}
-        <h1 class="font-extrabold italic uppercase whitespace-nowrap text-[max(3.375rem,37.8px)] md:text-[min(9.2vw,max(8.75rem,98px))] leading-[0.8] tracking-[-0.02em] text-white">
+        {/* H1: exact 131.25px @ 1520w, Figtree 800 italic, line-height 80%, tracking -0.02em */}
+        <h1 class="font-extrabold italic uppercase whitespace-nowrap text-[max(3.375rem,37.8px)] md:text-[min(8.635vw,131.25px)] leading-[0.8] tracking-[-0.02em] text-white">
           <For each={TITLE_WORDS}>
             {(word, i) => (
               <>
@@ -130,8 +130,8 @@ export function HeroSection(props: HeroSectionProps) {
           </For>
         </h1>
 
-        {/* Subtitle: exact Figtree 800 italic, max(4.1875rem,46.9px), line-height 80%, tracking -0.02em */}
-        <span class="font-extrabold italic uppercase sm:whitespace-nowrap text-[max(2rem,22.4px)] md:text-[min(4.0vw,max(4.1875rem,46.9px))] leading-[0.8] tracking-[-0.02em] text-white">
+        {/* Subtitle: exact 62.82px @ 1520w, Figtree 800 italic, line-height 80%, tracking -0.02em */}
+        <span class="font-extrabold italic uppercase sm:whitespace-nowrap text-[max(2rem,22.4px)] md:text-[min(4.132vw,62.82px)] leading-[0.8] tracking-[-0.02em] text-white">
           <For each={SUBTITLE_WORDS}>
             {(word, i) => (
               <>
@@ -149,8 +149,8 @@ export function HeroSection(props: HeroSectionProps) {
           </For>
         </span>
 
-        {/* Description: exact max(35rem,392px), line-height 105% desktop / 115% mobile */}
-        <p class="mt-[max(1rem,11.2px)] max-w-[max(24.375rem,273px)] md:max-w-[max(35rem,392px)] text-[13px] sm:text-[14.5px] leading-[1.15] md:leading-[1.05] font-normal text-white/95 text-center">
+        {/* Description: exact 525px wide, 15px, line-height 1.05, tracking -0.02em, #fff */}
+        <p class="mt-[12px] md:mt-[15px] max-w-[max(24.375rem,273px)] md:max-w-[525px] text-[13px] md:text-[15px] leading-[1.15] md:leading-[1.05] tracking-[-0.02em] font-normal text-white text-center">
           <For each={DESCRIPTION_WORDS}>
             {(word, i) => (
               <>
@@ -169,12 +169,12 @@ export function HeroSection(props: HeroSectionProps) {
         </p>
       </div>
 
-      {/* Bottom centered pill CTA */}
+      {/* Bottom centered pill CTA: exact 216x46, #a133ff, 13.13px semibold, radius 56.25px */}
       <button
         ref={ctaRef}
         type="button"
         onClick={() => props.onCtaClick?.()}
-        class="absolute bottom-7 sm:bottom-9 left-1/2 -translate-x-1/2 z-10 px-8 sm:px-10 py-3.5 sm:py-4 rounded-full bg-[#b522ff] hover:bg-[#c347ff] text-white text-[11px] sm:text-[12px] font-bold uppercase tracking-[0.08em] transition-colors duration-200 cursor-pointer opacity-0 whitespace-nowrap"
+        class="absolute bottom-[38px] left-1/2 -translate-x-1/2 z-10 inline-flex items-center justify-center w-[216px] h-[46px] rounded-[56.25px] bg-[#a133ff] hover:bg-[#b35efd] text-white text-[13.1333px] font-semibold uppercase leading-[1.1] tracking-[0.08em] transition-colors duration-200 cursor-pointer opacity-0 whitespace-nowrap"
       >
         DONATE AND CREATE
       </button>
