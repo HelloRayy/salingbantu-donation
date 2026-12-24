@@ -59,7 +59,7 @@ export function IntroSnapGallery() {
     >
       {/* Exact Intro_content: sticky full-viewport giant headline behind gallery */}
       <div class="sticky top-0 h-[100svh] w-full flex items-center justify-center px-[max(1rem,16px)] pointer-events-none">
-        <h2 class="font-extrabold italic uppercase text-center text-[#242424] max-w-[max(23.125rem,259px)] md:max-w-[max(73.125rem,819px)] text-[max(3.375rem,37.8px)] md:text-[min(9.1vw,max(8.75rem,98px))] leading-[0.8] tracking-[-0.02em]">
+        <h2 class="font-extrabold italic uppercase text-center text-[#6b6b6b] max-w-[max(23.125rem,259px)] md:max-w-[max(73.125rem,819px)] text-[max(3.375rem,37.8px)] md:text-[min(9.1vw,max(8.75rem,98px))] leading-[0.8] tracking-[-0.02em]">
           together we can make a difference
         </h2>
       </div>
