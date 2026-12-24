@@ -7,6 +7,7 @@ export { CampaignTransparencySection } from './components/CampaignTransparencySe
 export { OpenCampaignCard } from './components/OpenCampaignCard'
 export { OpenCampaignsSection } from './components/OpenCampaignsSection'
 export { DonationFlowModal } from './components/DonationFlowModal'
+export { DonateCreatePage } from './components/DonateCreatePage'
 export { MonumentalFooter } from './components/MonumentalFooter'
 export { CustomCursor } from './components/CustomCursor'
 export { useSmoothScroll } from './hooks/useSmoothScroll'
