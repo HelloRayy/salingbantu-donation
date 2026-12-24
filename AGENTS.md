@@ -19,8 +19,8 @@ Jangan mengedit file kode sebelum user menjawab.
 
 ### B. Batas Folder (Strict Boundary)
 Edit hanya folder milik role yang dikonfirmasi user:
-- **Landing / Publik (Rayhan):** `src/routes/index.tsx`, `src/routes/preview/`, `src/components/landing/`, `src/components/donation/`
-- **Admin Panel & CMS:** `src/routes/admin/`, `src/components/admin/`
+- **Landing / Publik (Rayhan):** `src/features/landing/`, `src/routes/index.tsx`, `src/routes/preview/`
+- **Admin Panel & CMS:** `src/features/admin/`, `src/routes/admin/`
 - **Backend / QA / Proposal:** `supabase/`, `src/lib/`, `src/types/`, `docs/`
 
 Jika tugas mengharuskan menyentuh **file di luar folder role** atau **file bersama** (`package.json`, `pnpm-lock.yaml`, `vite.config.*`, `tsconfig.json`, `src/components/ui/`, `src/types/`, `src/lib/`, `supabase/`):
