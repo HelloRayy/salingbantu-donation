@@ -2,8 +2,8 @@
 - 
 
 ## Area & Branch
-- [ ] Landing / Publik (`src/routes/index.tsx`, `src/routes/preview/`, `src/components/landing/`, `src/components/donation/`)
-- [ ] Admin / CMS (`src/routes/admin/`, `src/components/admin/`)
+- [ ] Landing / Publik (`src/features/landing/`, `src/routes/index.tsx`, `src/routes/preview/`)
+- [ ] Admin / CMS (`src/features/admin/`, `src/routes/admin/`)
 - [ ] Backend / Supabase / Types (`supabase/`, `src/lib/`, `src/types/`)
 - [ ] Docs / Proposal (`docs/`, `*.md`)
 

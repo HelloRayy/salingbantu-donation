@@ -41,8 +41,8 @@ Dokumen ini adalah ringkasan konteks tunggal agar setiap AI coding agent langsun
 - **Hosting:** Vercel.
 
 ## 4. Peta Folder & Kepemilikan Role
-- **Landing / Publik (Rayhan — Gatekeeper `main`):** `src/routes/index.tsx`, `src/routes/preview/`, `src/components/landing/`, `src/components/donation/`
-- **Admin Panel & CMS:** `src/routes/admin/`, `src/components/admin/`
+- **Landing / Publik (Rayhan — Gatekeeper `main`):** `src/features/landing/`, `src/routes/index.tsx`, `src/routes/preview/`
+- **Admin Panel & CMS:** `src/features/admin/`, `src/routes/admin/`
 - **Backend / QA / Proposal:** `supabase/`, `src/lib/`, `src/types/`, `docs/`
 
 ## 5. Model Data Supabase (Konseptual)
