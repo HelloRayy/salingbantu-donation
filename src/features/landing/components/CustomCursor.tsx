@@ -6,6 +6,7 @@ type CursorType = 'default' | 'pointer' | 'text' | 'hidden'
 export function CustomCursor() {
   const [enabled, setEnabled] = createSignal(false)
   const [cursorType, setCursorType] = createSignal<CursorType>('hidden')
+  const [inverted, setInverted] = createSignal(false)
   const [pressed, setPressed] = createSignal(false)
   let rootRef: HTMLDivElement | undefined
 
@@ -25,8 +26,10 @@ export function CustomCursor() {
       const target = e.target as HTMLElement | null
       if (!target) {
         setCursorType('default')
+        setInverted(false)
         return
       }
+      setInverted(Boolean(target.closest('[data-cursor-invert]')))
       if (target.closest('a, button, [role="button"]')) {
         setCursorType('pointer')
       } else if (target.closest('input, textarea, [contenteditable="true"]')) {
@@ -75,10 +78,11 @@ export function CustomCursor() {
         <div
           class="w-[28px] h-[28px] rounded-full"
           style={{
-            'background-color': 'var(--campaign-accent)',
-            filter: 'blur(3px)',
+            'background-color': inverted() ? '#ffffff' : 'var(--campaign-accent)',
+            filter: inverted() ? 'blur(2px)' : 'blur(3px)',
             transform: `scale(${innerScale()})`,
-            transition: 'transform 0.3s cubic-bezier(0.455, 0.03, 0.515, 0.955)',
+            transition:
+              'transform 0.3s cubic-bezier(0.455, 0.03, 0.515, 0.955), background-color 0.22s ease, filter 0.22s ease',
           }}
         />
       </div>
