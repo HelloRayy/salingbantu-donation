@@ -1,7 +1,8 @@
 import { For, createSignal, onCleanup, onMount } from 'solid-js'
 import gsap from 'gsap'
 
-const PRELOADER_IMAGES = [
+const WATERFALL_SOURCES = [
+  '/assets/powa/hero.jpeg',
   '/assets/powa/preloader-1.webp',
   '/assets/powa/preloader-2.webp',
   '/assets/powa/preloader-3.webp',
@@ -14,76 +15,148 @@ const PRELOADER_IMAGES = [
 
 export function Preloader(props: { onComplete?: () => void }) {
   const [percent, setPercent] = createSignal(0)
-  const [frame, setFrame] = createSignal(0)
-  const [hidden, setHidden] = createSignal(false)
-  let rootRef: HTMLDivElement | undefined
+  const [done, setDone] = createSignal(false)
+  let bgPlaneRef: HTMLDivElement | undefined
+  let waterfallRef: HTMLDivElement | undefined
 
   onMount(() => {
-    const progress = { val: 0 }
-    const tl = gsap.timeline({
-      onComplete: () => {
-        setHidden(true)
+    const progress = { current: 0 }
+    let waterfallTween: gsap.core.Tween | undefined
+    let waterfallTl: gsap.core.Timeline | undefined
+
+    const startWaterfall = () => {
+      if (!waterfallRef) {
+        setDone(true)
         props.onComplete?.()
-      },
-    })
+        return
+      }
 
-    tl.to(progress, {
-      val: 100,
-      duration: 1.4,
-      ease: 'power2.inOut',
-      onUpdate: () => {
-        const current = Math.round(progress.val)
-        setPercent(current)
-        const nextFrame = Math.min(
-          PRELOADER_IMAGES.length - 1,
-          Math.floor((current / 100) * PRELOADER_IMAGES.length),
+      const items = Array.from(waterfallRef.children) as HTMLElement[]
+      const [firstItem, ...restItems] = items
+      const totalDuration = 0.6 * items.length
+      const stagger = 0.12 * totalDuration
+
+      waterfallTl = gsap
+        .timeline({ paused: true })
+        .to(restItems.reverse(), {
+          '--p': 1,
+          duration: totalDuration,
+          ease: 'power3.in',
+          stagger,
+        })
+        .add(() => {
+          if (bgPlaneRef) {
+            bgPlaneRef.style.opacity = '0'
+          }
+        }, `-=${totalDuration / 2}`)
+        .to(
+          firstItem,
+          {
+            '--p': 0,
+            duration: totalDuration,
+            ease: 'power3.in',
+          },
+          `-=${totalDuration}`,
         )
-        setFrame(nextFrame)
-      },
-    })
 
-    if (rootRef) {
-      tl.to(rootRef, {
-        opacity: 0,
-        duration: 0.45,
-        ease: 'power2.out',
-      })
+      waterfallTween = gsap.fromTo(
+        waterfallTl,
+        { progress: 0 },
+        {
+          progress: 1,
+          ease: 'power2.out',
+          duration: 2.1,
+          onComplete: () => {
+            setDone(true)
+            props.onComplete?.()
+          },
+        },
+      )
     }
 
+    const percentTween = gsap.to(progress, {
+      current: 1,
+      duration: 2,
+      ease: 'power2.out',
+      overwrite: 'auto',
+      onUpdate: () => {
+        if (bgPlaneRef) {
+          bgPlaneRef.style.setProperty('--preloader-p', String(progress.current))
+        }
+        setPercent(Math.round(100 * progress.current))
+      },
+      onComplete: () => {
+        if (progress.current === 1) {
+          startWaterfall()
+        }
+      },
+    })
+
     onCleanup(() => {
-      tl.kill()
+      percentTween.kill()
+      waterfallTween?.kill()
+      waterfallTl?.kill()
     })
   })
 
   return (
     <div
-      ref={rootRef}
-      aria-hidden={hidden()}
-      class="fixed inset-0 z-50 flex items-center justify-center bg-[#f6f4f2] overflow-hidden"
-      style={{ display: hidden() ? 'none' : 'flex' }}
+      aria-hidden={done()}
+      class="fixed inset-0 z-50 pointer-events-none"
+      style={{ display: done() ? 'none' : 'block' }}
     >
-      {/* WaterfallImageAnimation frames */}
-      <div class="absolute inset-0">
-        <For each={PRELOADER_IMAGES}>
+      {/* WaterfallImageAnimation — z-index: 1 */}
+      <div
+        ref={waterfallRef}
+        class="absolute inset-0 w-full h-full z-[1] overflow-hidden"
+      >
+        <For each={WATERFALL_SOURCES}>
           {(src, idx) => (
             <div
-              class="absolute inset-0 transition-opacity duration-75"
-              style={{ opacity: frame() === idx() ? 1 : 0 }}
+              class="powa-wf-item absolute inset-0 w-full h-full bg-white overflow-hidden"
+              style={{
+                '--p': '-1',
+                transform: 'translateY(calc(var(--p) * 100%))',
+              }}
             >
               <img
                 src={src}
                 alt="WaterfallImageAnimation"
-                class="h-full w-full object-cover"
+                class="w-full h-full object-cover"
+                style={{
+                  transform:
+                    idx() === 0
+                      ? 'translateY(calc(var(--p) * -10%)) scale(1.05)'
+                      : 'translateY(calc(var(--p) * -10%))',
+                }}
               />
             </div>
           )}
         </For>
       </div>
 
-      {/* Centered percentage matching PreloaderScreen_percentWrap */}
-      <div class="relative z-10 text-center">
-        <div class="inline-flex items-baseline font-black tracking-tight tabular-nums text-white drop-shadow-md">
-          <span class="text-6xl sm:text-8xl leading-none">{percent()}%</span>
+      {/* PreloaderScreen_bgPlane — solid #242424 + sweeping bottom-left to bottom-right % */}
+      <div
+        ref={bgPlaneRef}
+        class="absolute inset-0 bg-[#242424] pointer-events-auto"
+        style={{ '--preloader-p': '0' }}
+      >
+        <div
+          class="absolute h-full left-[max(0.625rem,7px)] right-[max(0.625rem,7px)] md:left-[max(0.9375rem,10.5px)] md:right-[max(0.9375rem,10.5px)] flex flex-col justify-start items-end md:justify-end md:items-start will-change-transform"
+          style={{
+            transform: 'translateX(calc(var(--preloader-p) * 100%))',
+          }}
+        >
+          <div
+            class="relative text-white font-extrabold italic tracking-[-0.02em] leading-none text-[max(4.75rem,53.2px)] md:text-[max(7.25rem,81.2px)] tabular-nums will-change-transform"
+            style={{
+              transform:
+                'translateX(calc(-32% * (1 - var(--preloader-p)) + -100% * var(--preloader-p)))',
+            }}
+          >
+            <span class="absolute right-0 top-0">{percent()}%</span>
+            <span style={{ visibility: 'hidden' }}>00%</span>
+          </div>
         </div>
       </div>
     </div>
