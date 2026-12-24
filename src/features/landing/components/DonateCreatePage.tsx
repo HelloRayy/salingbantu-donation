@@ -4,14 +4,11 @@ import { Check, ChevronUp, Download, Eraser, RotateCcw, Volume2, VolumeX } from 
 import gsap from 'gsap'
 import { formatRupiah, generateTransactionCode } from '~/lib/utils'
 import { useBrushSound } from '../hooks/useBrushSound'
-
-type BrushKind = 'bristles' | 'marker' | 'chalk'
-
-const BRUSH_OPTIONS: { id: BrushKind; label: string }[] = [
-  { id: 'bristles', label: 'BRISTLES' },
-  { id: 'marker', label: 'MARKER' },
-  { id: 'chalk', label: 'CHALK' },
-]
+import {
+  POWA_BRUSH_OPTIONS,
+  createPowaBrushEngine,
+  type PowaBrushId,
+} from '../hooks/usePowaBrushes'
 
 const STEPS = [
   {
@@ -42,12 +39,13 @@ export function DonateCreatePage() {
   const [step, setStep] = createSignal<1 | 2 | 3 | 4>(1)
   const [hasDrawing, setHasDrawing] = createSignal(false)
   const [isEraser, setIsEraser] = createSignal(false)
-  const [brushKind, setBrushKind] = createSignal<BrushKind>('bristles')
+  const [brushKind, setBrushKind] = createSignal<PowaBrushId>('wet')
   const [brushMenuOpen, setBrushMenuOpen] = createSignal(false)
   const [soundMuted, setSoundMuted] = createSignal(false)
   const [weight, setWeight] = createSignal(18)
   const [symbolDataUrl, setSymbolDataUrl] = createSignal<string | null>(null)
   const brushSound = useBrushSound()
+  const brushEngine = createPowaBrushEngine()
 
   const [donorName, setDonorName] = createSignal('')
   const [isAnonymous, setIsAnonymous] = createSignal(false)
@@ -74,6 +72,15 @@ export function DonateCreatePage() {
       emptyDataUrl = canvasRef.toDataURL('image/png', 1)
     }
 
+    // Drive Roller 50-particle spring brush on gsap.ticker (exact POWA pattern)
+    const onTick = () => {
+      if (!canvasRef || step() !== 1 || isEraser() || brushKind() !== 'roller') return
+      const ctx = canvasRef.getContext('2d')
+      if (!ctx) return
+      brushEngine.tickRoller(ctx, weight(), true)
+    }
+    gsap.ticker.add(onTick)
+
     // Exact POWA entrance motion (power3.out / power2.out, 0.5-0.7s)
     if (rootRef) {
       const ctx = gsap.context(() => {
@@ -92,7 +99,12 @@ export function DonateCreatePage() {
           })
         }
       }, rootRef)
-      onCleanup(() => ctx.revert())
+      onCleanup(() => {
+        gsap.ticker.remove(onTick)
+        ctx.revert()
+      })
+    } else {
+      onCleanup(() => gsap.ticker.remove(onTick))
     }
   })
 
@@ -122,86 +134,6 @@ export function DonateCreatePage() {
     }
   }
 
-  // Multi-engine brush stroke (Silky parallel-hairline Bristles / Marker / Chalk + Eraser)
-  const drawSegment = (
-    ctx: CanvasRenderingContext2D,
-    x0: number,
-    y0: number,
-    x1: number,
-    y1: number,
-  ) => {
-    const r = weight()
-    const dx = x1 - x0
-    const dy = y1 - y0
-    const angle = Math.atan2(dy, dx)
-    const nx = Math.cos(angle + Math.PI / 2)
-    const ny = Math.sin(angle + Math.PI / 2)
-
-    ctx.save()
-    ctx.globalCompositeOperation = isEraser() ? 'destination-out' : 'source-over'
-    ctx.strokeStyle = '#a133ff'
-    ctx.fillStyle = '#a133ff'
-    ctx.lineCap = 'round'
-    ctx.lineJoin = 'round'
-
-    if (isEraser()) {
-      ctx.lineWidth = r * 2.2
-      ctx.beginPath()
-      ctx.moveTo(x0, y0)
-      ctx.lineTo(x1, y1)
-      ctx.stroke()
-      ctx.restore()
-      return
-    }
-
-    const kind = brushKind()
-    if (kind === 'marker') {
-      ctx.globalAlpha = 0.92
-      ctx.lineWidth = r * 1.3
-      ctx.beginPath()
-      ctx.moveTo(x0, y0)
-      ctx.lineTo(x1, y1)
-      ctx.stroke()
-      ctx.restore()
-      return
-    }
-
-    if (kind === 'chalk') {
-      const dist = Math.hypot(dx, dy)
-      const steps = Math.max(1, Math.ceil(dist / 3))
-      for (let s = 0; s <= steps; s++) {
-        const t = s / steps
-        const cx = x0 + dx * t
-        const cy = y0 + dy * t
-        for (let g = 0; g < 10; g++) {
-          const a = Math.random() * Math.PI * 2
-          const d = Math.random() * r * 0.9
-          ctx.globalAlpha = 0.14 + Math.random() * 0.32
-          ctx.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 2.2, 2.2)
-        }
-      }
-      ctx.restore()
-      return
-    }
-
-    // Silky parallel-hairline Bristles matching powa.snp.agency
-    const hairs = 14
-    for (let i = 0; i < hairs; i++) {
-      const frac = i / (hairs - 1) - 0.5
-      const offset = frac * r * 1.45
-      const ox = nx * offset
-      const oy = ny * offset
-      const edgeFade = 1 - Math.abs(frac) * 1.15
-      ctx.globalAlpha = Math.max(0.12, edgeFade * (0.28 + Math.random() * 0.28))
-      ctx.lineWidth = Math.max(1.2, r * (0.11 + (1 - Math.abs(frac)) * 0.1))
-      ctx.beginPath()
-      ctx.moveTo(x0 + ox, y0 + oy)
-      ctx.lineTo(x1 + ox, y1 + oy)
-      ctx.stroke()
-    }
-    ctx.restore()
-  }
-
   const onPointerDown = (e: PointerEvent) => {
     if (!canvasRef) return
     const ctx = canvasRef.getContext('2d')
@@ -211,7 +143,15 @@ export function DonateCreatePage() {
     canvasRef.setPointerCapture(e.pointerId)
     lastPt = getCanvasPoint(e)
     brushSound.startStroke()
-    drawSegment(ctx, lastPt.x, lastPt.y, lastPt.x + 0.1, lastPt.y + 0.1)
+    brushEngine.startStroke(
+      ctx,
+      brushKind(),
+      lastPt.x,
+      lastPt.y,
+      weight(),
+      e.pressure || 0.5,
+      isEraser(),
+    )
   }
 
   const onPointerMove = (e: PointerEvent) => {
@@ -221,13 +161,22 @@ export function DonateCreatePage() {
     const pt = getCanvasPoint(e)
     const dist = Math.hypot(pt.x - lastPt.x, pt.y - lastPt.y)
     brushSound.updateStroke(dist)
-    drawSegment(ctx, lastPt.x, lastPt.y, pt.x, pt.y)
+    brushEngine.moveStroke(
+      ctx,
+      brushKind(),
+      pt.x,
+      pt.y,
+      weight(),
+      e.pressure || 0.5,
+      isEraser(),
+    )
     lastPt = pt
   }
 
   const onPointerUp = () => {
     if (!drawing) return
     drawing = false
+    brushEngine.endStroke()
     brushSound.stopStroke()
     checkHasDrawing()
   }
@@ -492,7 +441,7 @@ export function DonateCreatePage() {
 
               <Show when={brushMenuOpen()}>
                 <div class="absolute left-0 right-0 bottom-full mb-1 bg-white border border-black/10 shadow-md">
-                  <For each={BRUSH_OPTIONS}>
+                  <For each={POWA_BRUSH_OPTIONS}>
                     {(opt) => (
                       <button
                         type="button"
