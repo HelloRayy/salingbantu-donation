@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/solid-router'
 import { createSignal } from 'solid-js'
 import {
   CustomCursor,
+  FloatingDonateCta,
   HeroSection,
   IntroSnapGallery,
   LandingHeader,
@@ -27,12 +28,9 @@ function LandingPage() {
       <CustomCursor />
       <Preloader onComplete={() => setPreloaderDone(true)} />
       <LandingHeader ready={preloaderDone()} onDonateClick={handleDonateClick} />
+      <FloatingDonateCta ready={preloaderDone()} onClick={handleDonateClick} />
 
-      <HeroSection
-        ready={preloaderDone()}
-        onCtaClick={handleDonateClick}
-      />
-
+      <HeroSection ready={preloaderDone()} />
       <IntroSnapGallery />
     </div>
   )

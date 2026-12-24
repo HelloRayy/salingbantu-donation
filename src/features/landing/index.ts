@@ -1,6 +1,7 @@
 export { Preloader } from './components/Preloader'
 export { LandingHeader } from './components/LandingHeader'
 export { HeroSection } from './components/HeroSection'
+export { FloatingDonateCta } from './components/FloatingDonateCta'
 export { IntroSnapGallery } from './components/IntroSnapGallery'
 export { CustomCursor } from './components/CustomCursor'
 export { useSmoothScroll } from './hooks/useSmoothScroll'
