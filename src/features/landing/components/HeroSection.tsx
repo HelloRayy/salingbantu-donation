@@ -21,7 +21,6 @@ export function HeroSection(props: HeroSectionProps) {
   let bgRef: HTMLImageElement | undefined
   let contentRef: HTMLDivElement | undefined
   let ctaRef: HTMLButtonElement | undefined
-  let scrimRef: HTMLDivElement | undefined
   let hasAnimated = false
 
   onMount(() => {
@@ -51,11 +50,6 @@ export function HeroSection(props: HeroSectionProps) {
   createEffect(() => {
     if (!props.ready || hasAnimated || !contentRef) return
     hasAnimated = true
-
-    // Exact POWA fade-in shadow transition (1.4s ease)
-    if (scrimRef) {
-      gsap.to(scrimRef, { opacity: 1, duration: 1.4, ease: 'power2.out' })
-    }
 
     const words = contentRef.querySelectorAll('.powa-word')
     gsap.fromTo(
@@ -91,11 +85,10 @@ export function HeroSection(props: HeroSectionProps) {
         class="absolute inset-0 h-full w-full object-cover object-center will-change-transform"
       />
 
-      {/* Exact POWA fade-in shadow overlay: 38% full tint + bottom 63% gradient (0 -> rgba(0,0,0,0.65)) */}
+      {/* Fade-in shadow overlay ready immediately when waterfall lands on hero */}
       <div
-        ref={scrimRef}
         aria-hidden="true"
-        class="absolute inset-0 pointer-events-none select-none opacity-0"
+        class="absolute inset-0 pointer-events-none select-none opacity-100"
       >
         <div class="absolute inset-0 bg-black/38" />
         <div
