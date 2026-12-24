@@ -361,33 +361,33 @@ export function DonateCreatePage() {
         </For>
       </aside>
 
-      {/* STEP 01 — CREATE YOUR SYMBOL (P [CANVAS] WA) */}
+      {/* Step 01: P [CANVAS] WA exact 1520x848 proportions */}
       <Show when={step() === 1}>
-        <main class="relative flex-1 flex flex-col items-center justify-center px-4 pb-24">
-          {/* Doodle arrow + "Draw your symbol here" */}
-          <div class="relative mb-2 flex items-center gap-2 text-[#a133ff] select-none pointer-events-none">
-            <svg width="46" height="32" viewBox="0 0 46 32" fill="none" aria-hidden="true">
+        <main class="relative flex-1 flex flex-col items-center justify-center px-4 pb-20">
+          {/* Tooltip arrow + "Draw your symbol here" positioned right above the symbol slot */}
+          <div class="relative z-20 -mb-10 sm:-mb-14 -ml-16 sm:-ml-24 flex items-center gap-2 text-[#a133ff] select-none pointer-events-none">
+            <svg width="55" height="45" viewBox="0 0 55 45" fill="none" aria-hidden="true">
               <path
-                d="M4 12C14 2 24 22 10 22C2 22 10 6 24 14C32 18 34 26 35 29M35 29L29 24M35 29L40 23"
+                d="M4 18C18 4 30 28 13 28C3 28 13 8 32 19C42 25 46 34 47 40M47 40L39 34M47 40L52 32"
                 stroke="#a133ff"
                 stroke-width="1.6"
                 stroke-linecap="round"
                 stroke-linejoin="round"
               />
             </svg>
-            <span class="text-xs sm:text-sm font-medium leading-tight text-left">
+            <span class="text-[12px] sm:text-[13px] font-medium leading-[1.2] text-left">
               Draw your<br />symbol here
             </span>
           </div>
 
-          {/* Giant P [CANVAS] WA wordmark lockup — canvas overlays P and WA seamlessly without box border */}
+          {/* Exact P [CANVAS 390x488] WA lockup */}
           <div class="relative flex items-center justify-center select-none">
-            <span class="relative z-0 font-black text-[#a133ff] text-[clamp(6.5rem,18vw,15.5rem)] leading-[0.82] tracking-[-0.04em] -mr-8 sm:-mr-14">
+            <span class="relative z-0 font-black text-[#a133ff] text-[clamp(6rem,14vw,12.8rem)] leading-[0.82] tracking-[-0.04em] -mr-8 sm:-mr-12">
               P
             </span>
 
-            {/* Borderless transparent 4:5 Canvas slot sitting over P and WA edges */}
-            <div class="relative z-10 w-[max(16rem,250px)] sm:w-[max(23rem,350px)] lg:w-[max(26rem,400px)] aspect-[4/5] flex items-center justify-center">
+            {/* Borderless transparent 4:5 Canvas (390x488 @ 1520w, 720x900 internal) */}
+            <div class="relative z-10 w-[240px] sm:w-[390px] aspect-[4/5] flex items-center justify-center">
               <canvas
                 ref={canvasRef}
                 onPointerDown={onPointerDown}
@@ -398,13 +398,13 @@ export function DonateCreatePage() {
               />
             </div>
 
-            <span class="relative z-0 font-black text-[#a133ff] text-[clamp(6.5rem,18vw,15.5rem)] leading-[0.82] tracking-[-0.04em] -ml-8 sm:-ml-14">
+            <span class="relative z-0 font-black text-[#a133ff] text-[clamp(6rem,14vw,12.8rem)] leading-[0.82] tracking-[-0.04em] -ml-8 sm:-ml-12">
               WA
             </span>
           </div>
 
-          {/* Exact DrawControl bottom toolbar with Brush dropdown & Sound toggle */}
-          <div class="fixed bottom-6 left-1/2 -translate-x-1/2 z-30 grid grid-cols-[52px_168px_168px_52px_52px] max-w-[95vw] h-[56px] bg-white border border-black/10 shadow-sm">
+          {/* Exact DrawControl bottom toolbar (w: 469, h: 53, y: 758 @ 1520x848) */}
+          <div class="fixed bottom-[37px] left-1/2 -translate-x-1/2 z-30 grid grid-cols-[53px_156px_156px_52px_52px] max-w-[95vw] w-[469px] h-[53px] bg-white border border-black/10">
             {/* Reset */}
             <button
               type="button"
@@ -423,12 +423,12 @@ export function DonateCreatePage() {
                   setIsEraser(false)
                   setBrushMenuOpen((prev) => !prev)
                 }}
-                class="w-full h-full px-3.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.06em] cursor-pointer"
+                class="w-full h-full px-3 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.06em] cursor-pointer"
                 classList={{ 'bg-[#f6ebff]/60': !isEraser() }}
               >
                 <span>{brushKind()}</span>
                 <span class="inline-flex items-center gap-1.5">
-                  <span class="w-10 h-2.5 rounded-full bg-[#a133ff] block" />
+                  <span class="w-9 h-2.5 rounded-full bg-[#a133ff] block" />
                   <ChevronUp
                     class="w-3.5 h-3.5 transition-transform"
                     classList={{ 'rotate-180': brushMenuOpen() }}
@@ -447,11 +447,11 @@ export function DonateCreatePage() {
                           setIsEraser(false)
                           setBrushMenuOpen(false)
                         }}
-                        class="w-full h-11 px-3.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.06em] border-b border-black/10 last:border-b-0 hover:bg-[#f6ebff] cursor-pointer"
+                        class="w-full h-11 px-3 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.06em] border-b border-black/10 last:border-b-0 hover:bg-[#f6ebff] cursor-pointer"
                         classList={{ 'text-[#a133ff]': brushKind() === opt.id }}
                       >
                         <span>{opt.label}</span>
-                        <span class="w-10 h-2 rounded-full bg-[#a133ff] block" />
+                        <span class="w-9 h-2 rounded-full bg-[#a133ff] block" />
                       </button>
                     )}
                   </For>
@@ -460,7 +460,7 @@ export function DonateCreatePage() {
             </div>
 
             {/* WEIGHT slider */}
-            <div class="h-full px-3.5 flex items-center justify-between gap-2.5 border-r border-black/10">
+            <div class="h-full px-3 flex items-center justify-between gap-2 border-r border-black/10">
               <span class="text-[11px] font-semibold uppercase tracking-[0.06em]">
                 WEIGHT
               </span>
@@ -470,7 +470,7 @@ export function DonateCreatePage() {
                 max="36"
                 value={weight()}
                 onInput={(e) => setWeight(Number(e.currentTarget.value))}
-                class="w-20 accent-[#242424] cursor-pointer"
+                class="w-16 accent-[#242424] cursor-pointer"
                 aria-label="Brush weight"
               />
             </div>
@@ -688,18 +688,18 @@ export function DonateCreatePage() {
         </main>
       </Show>
 
-      {/* Bottom Right Fixed NEXT STEP Button (matching Donate_nextButton) */}
+      {/* Bottom Right Fixed NEXT STEP Button (exact 137x46 @ bottom 38px right 45px) */}
       <Show when={step() < 4}>
-        <div class="fixed bottom-6 right-6 sm:right-10 z-30">
+        <div class="fixed bottom-[38px] right-[45px] z-30">
           <button
             type="button"
             disabled={step() === 1 && !hasDrawing()}
             onClick={handleNextStep}
-            class="min-w-[146px] h-[46px] px-7 rounded-[56.25px] text-xs font-semibold uppercase tracking-[0.08em] transition-all duration-200 whitespace-nowrap"
+            class="min-w-[137px] h-[46px] px-6 rounded-[56.25px] text-[13.1333px] font-semibold uppercase tracking-[0.08em] transition-all duration-200 whitespace-nowrap"
             classList={{
               'bg-[#a133ff] hover:bg-[#b35efd] text-white cursor-pointer':
                 !(step() === 1 && !hasDrawing()),
-              'bg-[#ecd6ff] text-[#b35efd] cursor-not-allowed':
+              'bg-[#f6ebff] text-[#a133ff]/50 cursor-not-allowed':
                 step() === 1 && !hasDrawing(),
             }}
           >
