@@ -33,7 +33,7 @@ export function LandingHeader(props: LandingHeaderProps) {
   return (
     <header
       ref={headerRef}
-      class="fixed top-0 left-0 right-0 z-40 px-6 sm:px-10 py-6 flex items-center justify-between pointer-events-none"
+      class="fixed top-0 left-0 right-0 z-40 px-6 sm:px-10 py-6 flex items-center justify-between pointer-events-none mix-blend-difference"
     >
       <Link
         to="/"
