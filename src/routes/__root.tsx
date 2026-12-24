@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import type { JSX } from 'solid-js'
+import { HydrationScript } from 'solid-js/web'
 import {
   HeadContent,
   Outlet,
@@ -49,6 +50,7 @@ function RootDocument(props: { children: JSX.Element }) {
   return (
     <html lang="id">
       <head>
+        <HydrationScript />
         <HeadContent />
       </head>
       <body class="antialiased">
