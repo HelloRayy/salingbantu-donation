@@ -6,6 +6,7 @@ import {
   HeroSection,
   IntroSnapGallery,
   LandingHeader,
+  OpenCampaignsSection,
   Preloader,
   useSmoothScroll,
 } from '~/features/landing'
@@ -19,7 +20,7 @@ function LandingPage() {
   const [preloaderDone, setPreloaderDone] = createSignal(false)
 
   const handleDonateClick = () => {
-    const nextSection = document.getElementById('kampanye-berikutnya')
+    const nextSection = document.getElementById('donasi-lainnya')
     nextSection?.scrollIntoView({ behavior: 'smooth' })
   }
 
@@ -32,6 +33,7 @@ function LandingPage() {
 
       <HeroSection ready={preloaderDone()} />
       <IntroSnapGallery />
+      <OpenCampaignsSection onSelectCampaign={() => handleDonateClick()} />
     </div>
   )
 }
