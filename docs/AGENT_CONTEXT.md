@@ -33,15 +33,16 @@ Dokumen ini adalah ringkasan konteks tunggal agar setiap AI coding agent langsun
   - Tombol **Publikasikan** mendorong versi Draf ke halaman publik utama.
 
 ## 3. Stack Teknologi
-- **Frontend:** Next.js (App Router), TypeScript, Tailwind CSS.
-- **Animasi (Landing Page):** `gsap` + `ScrollTrigger`, `lenis`, `framer-motion` (atau `motion`).
-- **UI & Chart:** `lucide-react`, `recharts`.
+- **Frontend:** TanStack Start + SolidJS + TypeScript + Vite + Tailwind CSS v4.
+- **Package Manager & Linter:** `pnpm` + ESLint.
+- **Komponen UI & Ikon:** `@kobalte/core` (shadcn-style SolidJS) + `lucide-solid`.
+- **Animasi (Landing Page):** `gsap` + `ScrollTrigger`, `lenis`.
 - **Backend:** Supabase (PostgreSQL Database, Auth, Storage).
 - **Hosting:** Vercel.
 
 ## 4. Peta Folder & Kepemilikan Role
-- **Landing / Publik (Rayhan — Gatekeeper `main`):** `src/app/(public)/`, `src/app/preview/`, `src/components/landing/`, `src/components/donation/`
-- **Admin Panel & CMS:** `src/app/admin/`, `src/components/admin/`
+- **Landing / Publik (Rayhan — Gatekeeper `main`):** `src/routes/index.tsx`, `src/routes/preview/`, `src/components/landing/`, `src/components/donation/`
+- **Admin Panel & CMS:** `src/routes/admin/`, `src/components/admin/`
 - **Backend / QA / Proposal:** `supabase/`, `src/lib/`, `src/types/`, `docs/`
 
 ## 5. Model Data Supabase (Konseptual)
