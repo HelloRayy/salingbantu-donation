@@ -71,25 +71,19 @@ export function OpenCampaignsSection(props: { onSelectCampaign?: (slug: string) 
       />
 
       <div class="relative z-10 max-w-[1280px] mx-auto">
-        {/* Centered top heading */}
-        <div class="text-center max-w-3xl mx-auto mb-14 sm:mb-16">
-          <p
-            data-campaign-reveal
-            class="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--campaign-accent)] opacity-0 will-change-transform"
-          >
-            Kampanye Terbuka Lainnya
-          </p>
+        {/* Centered minimalist top heading */}
+        <div class="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
           <h2
             data-campaign-reveal
-            class="mt-3 font-extrabold italic uppercase text-[#242424] text-[max(2.25rem,32px)] sm:text-[min(5.2vw,4.5rem)] leading-[0.86] tracking-[-0.02em] opacity-0 will-change-transform"
+            class="font-extrabold italic uppercase text-[#242424] text-[max(2rem,28px)] sm:text-[3.25rem] leading-[0.88] tracking-[-0.02em] opacity-0 will-change-transform"
           >
-            Salurkan Donasi Lain Yang Terbuka
+            Donasi Terbuka
           </h2>
           <p
             data-campaign-reveal
-            class="mt-4 text-sm sm:text-[15px] leading-[1.35] tracking-[-0.01em] text-[#404040] max-w-xl mx-auto opacity-0 will-change-transform"
+            class="mt-3 text-xs sm:text-[14px] leading-[1.35] tracking-[-0.01em] text-[#6b6b6b] opacity-0 will-change-transform"
           >
-            Pilih kampanye aktif yang sedang membutuhkan dukungan dana cepat dan pantau progresnya secara terbuka.
+            Salurkan bantuan langsung ke kampanye aktif lainnya.
           </p>
         </div>
 
