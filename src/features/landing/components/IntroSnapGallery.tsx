@@ -32,16 +32,17 @@ export function IntroSnapGallery() {
           },
         })
 
-        // Exact POWA 3D flip + parallax scrub variables (--p, --p2, --p3, --p4)
+        // Enhanced 3D flip + tilt + parallax scrub variables (--p, --p2, --p3, --p4, --p5)
         tl.fromTo(
           item,
-          { '--p': 1, '--p2': 1, '--p3': 1, '--p4': 0.6 },
-          { '--p': 0, '--p2': 0, '--p3': 0, '--p4': 0, ease: 'power2.out', duration: 0.5 },
+          { '--p': 1, '--p2': 1, '--p3': 1, '--p4': 0.9, '--p5': -1 },
+          { '--p': 0, '--p2': 0, '--p3': 0, '--p4': 0, '--p5': 0, ease: 'power2.out', duration: 0.5 },
         ).to(item, {
           '--p': -1,
-          '--p2': -0.35,
+          '--p2': -0.9,
           '--p3': 0.35,
-          '--p4': -0.5,
+          '--p4': -0.85,
+          '--p5': 0.85,
           ease: 'power2.in',
           duration: 0.5,
         })
@@ -74,8 +75,9 @@ export function IntroSnapGallery() {
                 '--p': '1',
                 '--p2': '1',
                 '--p3': '1',
-                '--p4': '0.6',
-                perspective: 'calc(var(--card-width) * 2)',
+                '--p4': '0.9',
+                '--p5': '-1',
+                perspective: 'calc(var(--card-width) * 1.8)',
               }}
             >
               <div
@@ -84,7 +86,7 @@ export function IntroSnapGallery() {
                   width: 'var(--card-width)',
                   height: 'var(--card-height)',
                   transform:
-                    'rotateY(calc(var(--p2) * 180deg)) rotateX(calc(var(--p4) * 20deg)) translateY(calc(var(--p) * 25vh))',
+                    'rotateY(calc(var(--p2) * 180deg)) rotateX(calc(var(--p4) * 34deg)) rotateZ(calc(var(--p5) * 12deg)) translateY(calc(var(--p) * 25vh))',
                   'transform-style': 'preserve-3d',
                 }}
               >
