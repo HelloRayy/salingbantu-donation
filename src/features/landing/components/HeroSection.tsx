@@ -80,11 +80,12 @@ export function HeroSection(props: HeroSectionProps) {
         aria-hidden="true"
         class="absolute inset-0 pointer-events-none select-none opacity-100"
       >
-        <div class="absolute inset-0 bg-black/38" />
+        <div class="sb-stone-grain absolute inset-0 opacity-40 mix-blend-overlay" />
+        <div class="absolute inset-0 bg-black/45" />
         <div
           class="absolute bottom-0 left-0 right-0 h-[63%]"
           style={{
-            background: 'linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.65) 100%)',
+            background: 'linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.72) 100%)',
           }}
         />
       </div>
