@@ -2,35 +2,35 @@ import { Link } from '@tanstack/solid-router'
 
 export function LandingHeader(props: { onDonateClick?: () => void }) {
   return (
-    <header class="fixed top-0 left-0 right-0 z-40 px-5 sm:px-8 lg:px-12 py-4 sm:py-5 flex items-center justify-between pointer-events-none">
+    <header class="fixed top-0 left-0 right-0 z-40 px-6 sm:px-10 py-6 flex items-center justify-between pointer-events-none">
       <Link
         to="/"
-        class="pointer-events-auto group flex items-center gap-2.5 text-white mix-blend-difference"
+        aria-label="home page"
+        class="pointer-events-auto inline-flex items-center"
       >
-        <span class="text-xl sm:text-2xl font-black tracking-tighter leading-none">
-          SALINGBANTU
-        </span>
-        <span class="hidden sm:flex flex-col text-[9px] font-semibold leading-[1.05] uppercase tracking-[0.08em] opacity-85">
-          <span>Platform</span>
-          <span>Donasi</span>
-          <span>Terbuka</span>
-        </span>
+        <img
+          src="/assets/powa/logo.svg"
+          alt="People Opposing Women Abuse"
+          class="h-[34px] sm:h-[41px] w-auto brightness-0 invert"
+        />
       </Link>
 
-      <nav class="pointer-events-auto flex items-center gap-2 sm:gap-3">
+      <nav class="pointer-events-auto flex items-center gap-6 sm:gap-8">
         <button
           type="button"
           onClick={() => props.onDonateClick?.()}
-          class="px-4 sm:px-5 py-2 rounded-full bg-[var(--campaign-accent)] text-white text-xs sm:text-sm font-semibold uppercase tracking-wide hover:brightness-110 transition-[filter,transform] duration-200 cursor-pointer"
+          class="text-white text-sm sm:text-[15px] font-medium underline underline-offset-4 decoration-1 hover:opacity-75 transition-opacity cursor-pointer"
         >
-          Donasi
+          Donate
         </button>
-        <Link
-          to="/admin"
-          class="px-4 sm:px-5 py-2 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white text-xs sm:text-sm font-medium hover:bg-white/25 transition-colors duration-200"
+        <a
+          href="https://www.powa.co.za/contact/"
+          target="_blank"
+          rel="noreferrer"
+          class="text-white text-sm sm:text-[15px] font-medium underline underline-offset-4 decoration-1 hover:opacity-75 transition-opacity"
         >
-          Admin CMS
-        </Link>
+          Contact
+        </a>
       </nav>
     </header>
   )

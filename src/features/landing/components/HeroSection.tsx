@@ -1,24 +1,27 @@
-import { onCleanup, onMount } from 'solid-js'
+import { For, createEffect, onCleanup, onMount } from 'solid-js'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { ArrowDownRight } from 'lucide-solid'
 
 gsap.registerPlugin(ScrollTrigger)
 
 export interface HeroSectionProps {
-  title?: string
-  subtitle?: string
-  description?: string
-  imageUrl?: string
-  ctaLabel?: string
   ready?: boolean
   onCtaClick?: () => void
 }
+
+const TITLE_WORDS = ['CREATE', '+', 'DONATE']
+const SUBTITLE_WORDS = ['to', 'fight', 'the', 'abuse', 'against', 'women']
+const DESCRIPTION_WORDS =
+  "A safe future for women won't happen by itself. We have to design it. Create and donate to our logo by contributing your own unique female symbol. Let's protect women by design, one symbol at a time. POWA supports women experiencing gender-based violence, providing them with essential services, legal support and safe shelter.".split(
+    ' ',
+  )
 
 export function HeroSection(props: HeroSectionProps) {
   let sectionRef: HTMLElement | undefined
   let bgRef: HTMLImageElement | undefined
   let contentRef: HTMLDivElement | undefined
+  let scrimRef: HTMLDivElement | undefined
+  let hasAnimated = false
 
   onMount(() => {
     const ctx = gsap.context(() => {
@@ -39,96 +42,145 @@ export function HeroSection(props: HeroSectionProps) {
           },
         )
       }
-
-      if (contentRef) {
-        gsap.fromTo(
-          contentRef.querySelectorAll('[data-hero-reveal]'),
-          { y: 36, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.75,
-            stagger: 0.09,
-            ease: 'power3.out',
-            delay: 0.15,
-          },
-        )
-      }
     }, sectionRef)
 
     onCleanup(() => ctx.revert())
   })
 
+  createEffect(() => {
+    if (!props.ready || hasAnimated || !contentRef) return
+    hasAnimated = true
+
+    if (scrimRef) {
+      gsap.to(scrimRef, { opacity: 1, duration: 1.4, ease: 'power2.out' })
+    }
+
+    const words = contentRef.querySelectorAll('.powa-word')
+    gsap.fromTo(
+      words,
+      { y: '101%' },
+      {
+        y: '0%',
+        duration: 0.6,
+        stagger: 0.018,
+        ease: 'power3.out',
+      },
+    )
+
+    const cta = contentRef.querySelector('.powa-cta')
+    if (cta) {
+      gsap.fromTo(
+        cta,
+        { opacity: 0, y: 18 },
+        { opacity: 1, y: 0, duration: 0.6, delay: 0.35, ease: 'power2.out' },
+      )
+    }
+  })
+
   return (
     <section
       ref={sectionRef}
-      class="relative min-h-[100svh] w-full overflow-hidden bg-[#141414] text-white flex flex-col justify-end"
+      class="relative min-h-[100svh] w-full overflow-hidden bg-black text-white flex flex-col justify-center items-center"
     >
-      {/* Background image with ScrollTrigger parallax */}
+      {/* Background image matching Land_bgImage */}
       <img
         ref={bgRef}
-        src={props.imageUrl ?? '/assets/powa/hero.jpeg'}
-        alt={props.title ?? 'Kampanye Utama SalingBantu'}
+        src="/assets/powa/hero.jpeg"
+        alt="decorative image"
         class="absolute inset-0 h-full w-full object-cover object-center will-change-transform"
       />
 
-      {/* Editorial scrim overlay for crisp contrast */}
+      {/* Exact POWA dual scrim: 40% dark overlay + bottom 63% gradient */}
       <div
+        ref={scrimRef}
         aria-hidden="true"
-        class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/25"
-      />
+        class="absolute inset-0 pointer-events-none select-none opacity-0"
+      >
+        <div class="absolute inset-0 bg-black/40" />
+        <div
+          class="absolute bottom-0 left-0 right-0 h-[63%]"
+          style={{
+            background: 'linear-gradient(180deg, transparent, rgba(0,0,0,0.5))',
+          }}
+        />
+      </div>
 
-      {/* Hero content matching POWA Section 1 (land) proportions */}
+      {/* Exact centered content matching Land_content */}
       <div
         ref={contentRef}
-        class="relative z-10 w-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pt-32 pb-10 sm:pb-14 lg:pb-16"
+        class="relative z-10 top-[2.5625rem] flex flex-col justify-center items-center px-6 text-center gap-3 sm:gap-4"
       >
-        <p
-          data-hero-reveal
-          class="text-xs sm:text-sm font-semibold uppercase tracking-[0.2em] text-[#e0bdff] will-change-transform"
-        >
-          {props.subtitle ?? 'untuk membantu sesama di saat darurat'}
-        </p>
-
-        <h1
-          data-hero-reveal
-          class="mt-3 sm:mt-4 text-[clamp(3.25rem,11vw,9.5rem)] font-black uppercase leading-[0.88] tracking-[-0.04em] will-change-transform"
-        >
-          {props.title ?? 'CREATE + DONATE'}
+        {/* Title: CREATE + DONATE */}
+        <h1 class="text-[clamp(2.8rem,7.2vw,6.2rem)] font-black uppercase leading-[0.9] tracking-[-0.03em] text-white text-center max-w-[90vw]">
+          <For each={TITLE_WORDS}>
+            {(word, i) => (
+              <>
+                <span class="inline-block overflow-hidden align-top">
+                  <span
+                    class="powa-word inline-block will-change-transform"
+                    style={{ transform: 'translate(0, 101%)' }}
+                  >
+                    {word}
+                  </span>
+                </span>
+                {i() < TITLE_WORDS.length - 1 ? ' ' : ''}
+              </>
+            )}
+          </For>
         </h1>
 
-        <div class="mt-8 sm:mt-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-end">
-          <p
-            data-hero-reveal
-            class="lg:col-span-6 text-sm sm:text-base lg:text-lg leading-relaxed text-white/90 max-w-2xl will-change-transform"
-          >
-            {props.description ??
-              'Masa depan yang aman tidak hadir dengan sendirinya — kita yang merancangnya bersama. Bubuhkan simbol dukungan Anda dan salurkan donasi uang secara transparan untuk kampanye kemanusiaan aktif.'}
-          </p>
+        {/* Subtitle: exact POWA italic 800 style */}
+        <span class="font-extrabold italic uppercase text-center text-white text-[max(2rem,22.4px)] md:text-[max(4.1875rem,46.9px)] leading-[0.8] tracking-[-0.02em] max-w-[20ch]">
+          <For each={SUBTITLE_WORDS}>
+            {(word, i) => (
+              <>
+                <span class="inline-block overflow-hidden align-top">
+                  <span
+                    class="powa-word inline-block will-change-transform"
+                    style={{ transform: 'translate(0, 101%)' }}
+                  >
+                    {word}
+                  </span>
+                </span>
+                {i() < SUBTITLE_WORDS.length - 1 ? ' ' : ''}
+              </>
+            )}
+          </For>
+        </span>
 
-          <div
-            data-hero-reveal
-            class="lg:col-span-6 flex flex-col sm:flex-row lg:justify-end gap-3 will-change-transform"
-          >
-            <button
-              type="button"
-              onClick={() => props.onCtaClick?.()}
-              class="inline-flex items-center justify-center gap-2 px-7 py-4 rounded-full bg-[var(--campaign-accent)] text-white text-sm font-bold uppercase tracking-wider hover:brightness-110 transition-[filter] duration-200 cursor-pointer"
-            >
-              <span>{props.ctaLabel ?? 'DONASI & BUAT SIMBOL'}</span>
-              <ArrowDownRight class="w-4 h-4" />
-            </button>
-          </div>
-        </div>
+        {/* Description: exact max-width: max(35rem, 392px) */}
+        <p class="mt-3 sm:mt-4 max-w-[max(24.375rem,273px)] md:max-w-[max(35rem,392px)] text-[14px] sm:text-[16px] leading-[1.28] text-white text-center">
+          <For each={DESCRIPTION_WORDS}>
+            {(word, i) => (
+              <>
+                <span class="inline-block overflow-hidden align-top">
+                  <span
+                    class="powa-word inline-block will-change-transform"
+                    style={{ transform: 'translate(0, 101%)' }}
+                  >
+                    {word}
+                  </span>
+                </span>
+                {i() < DESCRIPTION_WORDS.length - 1 ? ' ' : ''}
+              </>
+            )}
+          </For>
+        </p>
 
-        <div
-          data-hero-reveal
-          class="mt-10 pt-5 border-t border-white/20 flex flex-wrap items-center justify-between gap-4 text-[11px] uppercase tracking-[0.18em] text-white/70"
+        {/* Bottom CTA matching POWA */}
+        <button
+          type="button"
+          onClick={() => props.onCtaClick?.()}
+          class="powa-cta mt-6 sm:mt-8 px-8 py-4 rounded-full bg-[#a133ff] hover:bg-[#b35efd] text-white text-xs sm:text-sm font-bold uppercase tracking-[0.08em] transition-colors duration-200 cursor-pointer opacity-0"
         >
-          <span>Bersama kita bisa membawa perubahan</span>
-          <span>Scroll untuk melihat kampanye &amp; transparansi</span>
-        </div>
+          DONATE AND CREATE
+        </button>
       </div>
+
+      {/* Bottom tagline */}
+      <p class="relative z-10 mt-auto pb-6 text-[11px] sm:text-xs uppercase tracking-[0.14em] text-white/80 text-center">
+        together we can make a difference
+      </p>
     </section>
   )
 }

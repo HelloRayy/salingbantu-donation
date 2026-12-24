@@ -29,7 +29,7 @@ export function Preloader(props: { onComplete?: () => void }) {
 
     tl.to(progress, {
       val: 100,
-      duration: 1.35,
+      duration: 1.4,
       ease: 'power2.inOut',
       onUpdate: () => {
         const current = Math.round(progress.val)
@@ -44,9 +44,9 @@ export function Preloader(props: { onComplete?: () => void }) {
 
     if (rootRef) {
       tl.to(rootRef, {
-        yPercent: -100,
-        duration: 0.65,
-        ease: 'power3.in',
+        opacity: 0,
+        duration: 0.45,
+        ease: 'power2.out',
       })
     }
 
@@ -59,31 +59,33 @@ export function Preloader(props: { onComplete?: () => void }) {
     <div
       ref={rootRef}
       aria-hidden={hidden()}
-      class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#f6f4f2] text-[#242424] will-change-transform"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-[#f6f4f2] overflow-hidden"
       style={{ display: hidden() ? 'none' : 'flex' }}
     >
-      <div class="relative w-56 sm:w-72 aspect-[3/4] overflow-hidden rounded-sm bg-[#e7e5e4]">
+      {/* WaterfallImageAnimation frames */}
+      <div class="absolute inset-0">
         <For each={PRELOADER_IMAGES}>
           {(src, idx) => (
-            <img
-              src={src}
-              alt=""
-              class="absolute inset-0 h-full w-full object-cover transition-opacity duration-75"
+            <div
+              class="absolute inset-0 transition-opacity duration-75"
               style={{ opacity: frame() === idx() ? 1 : 0 }}
-            />
+            >
+              <img
+                src={src}
+                alt="WaterfallImageAnimation"
+                class="h-full w-full object-cover"
+              />
+            </div>
           )}
         </For>
       </div>
 
-      <div class="mt-6 flex items-baseline gap-1 font-bold tracking-tight tabular-nums">
-        <span class="text-4xl sm:text-5xl text-[var(--campaign-accent)]">
-          {String(percent()).padStart(2, '0')}
-        </span>
-        <span class="text-lg text-[#404040]">%</span>
+      {/* Centered percentage matching PreloaderScreen_percentWrap */}
+      <div class="relative z-10 text-center">
+        <div class="inline-flex items-baseline font-black tracking-tight tabular-nums text-white drop-shadow-md">
+          <span class="text-6xl sm:text-8xl leading-none">{percent()}%</span>
+        </div>
       </div>
-      <p class="mt-2 text-xs uppercase tracking-[0.2em] text-[#404040]">
-        SalingBantu — Memuat Kampanye
-      </p>
     </div>
   )
 }
