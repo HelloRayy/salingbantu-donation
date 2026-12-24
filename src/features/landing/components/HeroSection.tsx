@@ -166,8 +166,9 @@ export function HeroSection(props: HeroSectionProps) {
       <button
         ref={ctaRef}
         type="button"
+        data-cursor-invert
         onClick={() => props.onCtaClick?.()}
-        class="absolute bottom-[38px] left-1/2 -translate-x-1/2 z-10 inline-flex items-center justify-center w-[216px] h-[46px] rounded-[56.25px] bg-[#a133ff] hover:bg-[#b35efd] text-white text-[13.1333px] font-semibold uppercase leading-[1.1] tracking-[0.08em] transition-colors duration-200 cursor-pointer opacity-0 whitespace-nowrap"
+        class="absolute bottom-[38px] left-1/2 -translate-x-1/2 z-10 inline-flex items-center justify-center w-[216px] h-[46px] rounded-[56.25px] bg-[#a133ff] hover:bg-[#b35efd] hover:scale-[1.04] active:scale-[0.97] text-white text-[13.1333px] font-semibold uppercase leading-[1.1] tracking-[0.08em] transition-[background-color,transform] duration-200 cursor-pointer opacity-0 whitespace-nowrap"
       >
         DONATE AND CREATE
       </button>
