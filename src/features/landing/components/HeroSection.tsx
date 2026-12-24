@@ -75,7 +75,7 @@ export function HeroSection(props: HeroSectionProps) {
   return (
     <section
       ref={sectionRef}
-      class="relative h-[100svh] w-full overflow-hidden bg-black text-white flex flex-col justify-center items-center"
+      class="sticky top-0 z-0 h-[100svh] w-full overflow-hidden bg-black text-white flex flex-col justify-center items-center"
     >
       {/* Background photo */}
       <img
@@ -162,16 +162,18 @@ export function HeroSection(props: HeroSectionProps) {
         </p>
       </div>
 
-      {/* Bottom centered pill CTA: fixed across scrolling, exact 216x46, #a133ff, radius 56.25px */}
-      <button
-        ref={ctaRef}
-        type="button"
-        data-cursor-invert
-        onClick={() => props.onCtaClick?.()}
-        class="fixed bottom-[38px] left-1/2 -translate-x-1/2 z-40 inline-flex items-center justify-center w-[216px] h-[46px] rounded-[56.25px] bg-[#a133ff] hover:bg-[#b35efd] hover:scale-[1.04] active:scale-[0.97] text-white text-[13.1333px] font-semibold uppercase leading-[1.1] tracking-[0.08em] transition-[background-color,transform] duration-200 cursor-pointer opacity-0 whitespace-nowrap"
-      >
-        DONATE AND CREATE
-      </button>
+      {/* Bottom centered pill CTA: wrapper handles horizontal centering so GSAP y tween never shifts it */}
+      <div class="fixed bottom-[38px] left-0 right-0 z-40 flex justify-center pointer-events-none">
+        <button
+          ref={ctaRef}
+          type="button"
+          data-cursor-invert
+          onClick={() => props.onCtaClick?.()}
+          class="pointer-events-auto inline-flex items-center justify-center w-[216px] h-[46px] rounded-[56.25px] bg-[#a133ff] hover:bg-[#b35efd] hover:scale-[1.04] active:scale-[0.97] text-white text-[13.1333px] font-semibold uppercase leading-[1.1] tracking-[0.08em] transition-[background-color,transform] duration-200 cursor-pointer opacity-0 whitespace-nowrap"
+        >
+          DONATE AND CREATE
+        </button>
+      </div>
     </section>
   )
 }

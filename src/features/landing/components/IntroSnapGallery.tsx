@@ -55,7 +55,7 @@ export function IntroSnapGallery() {
     <section
       id="kampanye-berikutnya"
       ref={rootRef}
-      class="relative w-full bg-white text-[#242424] z-[1]"
+      class="relative w-full bg-white text-[#242424] z-10 shadow-[0_-24px_60px_rgba(0,0,0,0.18)]"
     >
       {/* Exact Intro_content: sticky full-viewport giant headline behind gallery */}
       <div class="sticky top-0 h-[100svh] w-full flex items-center justify-center px-[max(1rem,16px)] pointer-events-none">
