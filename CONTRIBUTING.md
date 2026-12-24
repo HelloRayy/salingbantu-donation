@@ -10,16 +10,15 @@ Agar 3 anggota (dan AI agent masing-masing) tidak saling menimpa kode, setiap an
 - **Branch utama yang dikontrol:** `main` (hanya Rayhan yang boleh melakukan merge ke `main`).
 - **Tanggung jawab:** Landing Page kampanye aktif, alur donasi ringkas + QRIS simulasi, route Pratinjau (`/preview/$slug`), animasi GSAP/Lenis, dan review akhir sebelum masuk `main`.
 - **Folder milik sendiri:**
+  - `src/features/landing/` (`components/`, `hooks/`, `services/`, `index.ts`)
   - `src/routes/index.tsx`
   - `src/routes/preview/`
-  - `src/components/landing/`
-  - `src/components/donation/`
 
 ### Rekan Admin — Admin Panel & CMS
 - **Tanggung jawab:** Halaman `/admin` (Login Demo + 5 menu sidebar: Ringkasan, Kampanye & CMS, Transaksi Donasi + Ekspor CSV, Penyaluran Dana, Pengaturan & Reset Demo).
 - **Folder milik sendiri:**
+  - `src/features/admin/` (`components/`, `hooks/`, `services/`, `index.ts`)
   - `src/routes/admin/`
-  - `src/components/admin/`
 
 ### Rekan Backend / QA / Proposal — Data, Supabase, & Dokumentasi Lomba
 - **Tanggung jawab:** Schema SQL Supabase, RLS policy, Auth admin demo, Supabase Storage bucket, seed data awal, QA lintas fitur di `staging`, serta penyusunan dokumen proposal (poin a–k) & video demo.
