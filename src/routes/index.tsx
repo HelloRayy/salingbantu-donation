@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/solid-router'
 import { createSignal } from 'solid-js'
 import {
+  CampaignTransparencySection,
   CustomCursor,
   FloatingDonateCta,
   HeroSection,
@@ -20,7 +21,7 @@ function LandingPage() {
   const [preloaderDone, setPreloaderDone] = createSignal(false)
 
   const handleDonateClick = () => {
-    const nextSection = document.getElementById('donasi-lainnya')
+    const nextSection = document.getElementById('transparansi')
     nextSection?.scrollIntoView({ behavior: 'smooth' })
   }
 
@@ -33,6 +34,7 @@ function LandingPage() {
 
       <HeroSection ready={preloaderDone()} />
       <IntroSnapGallery />
+      <CampaignTransparencySection />
       <OpenCampaignsSection onSelectCampaign={() => handleDonateClick()} />
     </div>
   )
