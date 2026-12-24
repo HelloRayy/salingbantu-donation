@@ -35,8 +35,12 @@ const STEPS = [
 
 const PRESET_AMOUNTS = [25_000, 50_000, 100_000, 250_000]
 
+const REF_WIDTH = 1520
+const REF_HEIGHT = 848
+
 export function DonateCreatePage() {
   const [step, setStep] = createSignal<1 | 2 | 3 | 4>(1)
+  const [stageScale, setStageScale] = createSignal(1)
   const [hasDrawing, setHasDrawing] = createSignal(false)
   const [isEraser, setIsEraser] = createSignal(false)
   const [brushKind, setBrushKind] = createSignal<PowaBrushId>('wet')
@@ -66,6 +70,16 @@ export function DonateCreatePage() {
   let lastPt = { x: 0, y: 0 }
 
   onMount(() => {
+    const updateStageScale = () => {
+      const vw = window.visualViewport?.width ?? window.innerWidth
+      const vh = window.visualViewport?.height ?? window.innerHeight
+      // Mathematically cancels out browser zoom: (vw / REF_WIDTH) * zoom = constant physical size
+      setStageScale(Math.min(vw / REF_WIDTH, vh / REF_HEIGHT))
+    }
+    updateStageScale()
+    window.addEventListener('resize', updateStageScale)
+    window.visualViewport?.addEventListener('resize', updateStageScale)
+
     if (canvasRef) {
       canvasRef.width = 720
       canvasRef.height = 900
@@ -100,11 +114,17 @@ export function DonateCreatePage() {
         }
       }, rootRef)
       onCleanup(() => {
+        window.removeEventListener('resize', updateStageScale)
+        window.visualViewport?.removeEventListener('resize', updateStageScale)
         gsap.ticker.remove(onTick)
         ctx.revert()
       })
     } else {
-      onCleanup(() => gsap.ticker.remove(onTick))
+      onCleanup(() => {
+        window.removeEventListener('resize', updateStageScale)
+        window.visualViewport?.removeEventListener('resize', updateStageScale)
+        gsap.ticker.remove(onTick)
+      })
     }
   })
 
@@ -289,41 +309,51 @@ export function DonateCreatePage() {
   return (
     <div
       ref={rootRef}
-      class="relative min-h-[100svh] w-full overflow-hidden text-[#242424] flex flex-col justify-between transition-colors duration-500"
+      class="relative h-[100svh] w-full overflow-hidden text-[#242424] flex items-center justify-center transition-colors duration-500"
       style={{
         'background-color': step() === 4 ? '#dfc3f8' : '#f6f4f2',
       }}
     >
-      {/* Top Header */}
-      <header
-        data-donate-enter
-        class="relative z-20 px-6 sm:px-10 py-6 flex items-center justify-between will-change-transform"
+      {/* Zoom-locked 1520x848 reference stage: keeps identical physical size & proportion at any browser zoom % */}
+      <div
+        class="relative shrink-0 flex flex-col justify-between"
+        style={{
+          width: `${REF_WIDTH}px`,
+          height: `${REF_HEIGHT}px`,
+          transform: `scale(${stageScale()})`,
+          'transform-origin': 'center center',
+        }}
       >
-        <Link to="/" aria-label="home page" class="inline-flex items-center">
-          <img
-            src="/assets/powa/logo.svg"
-            alt="POWA"
-            class="h-[34px] sm:h-[41px] w-auto"
-            style={{
-              filter:
-                'brightness(0) saturate(100%) invert(27%) sepia(92%) saturate(5687%) hue-rotate(269deg) brightness(99%) contrast(106%)',
-            }}
-          />
-        </Link>
-
-        <Link
-          to="/"
-          class="text-[#242424] text-[11px] sm:text-[12px] font-semibold uppercase tracking-[0.06em] underline underline-offset-4 hover:opacity-70 transition-opacity"
+        {/* Top Header */}
+        <header
+          data-donate-enter
+          class="relative z-20 px-[40px] py-[28px] flex items-center justify-between will-change-transform"
         >
-          ← Back to Home
-        </Link>
-      </header>
+          <Link to="/" aria-label="home page" class="inline-flex items-center">
+            <img
+              src="/assets/powa/logo.svg"
+              alt="POWA"
+              class="h-[41px] w-auto"
+              style={{
+                filter:
+                  'brightness(0) saturate(100%) invert(27%) sepia(92%) saturate(5687%) hue-rotate(269deg) brightness(99%) contrast(106%)',
+              }}
+            />
+          </Link>
 
-      {/* Left Stepper Sidebar (matching powa.snp.agency/donate-&-create) */}
-      <aside
-        data-donate-enter
-        class="hidden lg:flex fixed left-8 bottom-8 z-20 w-[260px] flex-col will-change-transform"
-      >
+          <Link
+            to="/"
+            class="text-[#242424] text-[12px] font-semibold uppercase tracking-[0.06em] underline underline-offset-4 hover:opacity-70 transition-opacity"
+          >
+            ← Back to Home
+          </Link>
+        </header>
+
+        {/* Left Stepper Sidebar (matching powa.snp.agency/donate-&-create) */}
+        <aside
+          data-donate-enter
+          class="flex absolute left-[32px] bottom-[32px] z-20 w-[260px] flex-col will-change-transform"
+        >
         <For each={STEPS}>
           {(item, idx) => {
             const stepNum = idx() + 1
@@ -352,62 +382,62 @@ export function DonateCreatePage() {
             )
           }}
         </For>
-      </aside>
+        </aside>
 
-      {/* Step 01: P [CANVAS] WA exact 1520x848 proportions */}
-      <Show when={step() === 1}>
-        <main
-          ref={stageRef}
-          class="relative flex-1 flex flex-col items-center justify-center px-4 pb-20 will-change-transform"
-        >
-          {/* Tooltip arrow + "Draw your symbol here" — bobs gently & fades out after first stroke */}
-          <div
-            ref={tooltipRef}
-            class="relative z-20 -mb-14 sm:-mb-[84px] -ml-14 sm:-ml-20 flex items-center gap-2 text-[#a133ff] select-none pointer-events-none transition-opacity duration-300"
-            style={{ opacity: hasDrawing() ? 0 : 1 }}
+        {/* Step 01: P [CANVAS] WA exact 1520x848 proportions */}
+        <Show when={step() === 1}>
+          <main
+            ref={stageRef}
+            class="relative flex-1 flex flex-col items-center justify-center pb-[80px] will-change-transform"
           >
-            <svg width="55" height="45" viewBox="0 0 55 45" fill="none" aria-hidden="true">
-              <path
-                d="M4 18C18 4 30 28 13 28C3 28 13 8 32 19C42 25 46 34 47 40M47 40L39 34M47 40L52 32"
-                stroke="#a133ff"
-                stroke-width="1.6"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-            </svg>
-            <span class="text-[12px] sm:text-[13px] font-medium leading-[1.2] text-left">
-              Draw your<br />symbol here
-            </span>
-          </div>
-
-          {/* Exact unified P [CANVAS 390x488] WA lockup */}
-          <div
-            data-donate-enter
-            class="relative flex items-center justify-center select-none will-change-transform"
-          >
-            <span class="relative z-0 font-black text-[#a133ff] text-[clamp(6rem,14.5vw,13.5rem)] leading-[0.82] tracking-[-0.04em] -mr-10 sm:-mr-[78px]">
-              P
-            </span>
-
-            {/* Borderless transparent 4:5 Canvas (390x488 @ 1520w, 720x900 internal) */}
-            <div class="relative z-10 w-[240px] sm:w-[390px] aspect-[4/5] flex items-center justify-center">
-              <canvas
-                ref={canvasRef}
-                onPointerDown={onPointerDown}
-                onPointerMove={onPointerMove}
-                onPointerUp={onPointerUp}
-                onPointerCancel={onPointerUp}
-                class="w-full h-full touch-none cursor-crosshair"
-              />
+            {/* Tooltip arrow + "Draw your symbol here" — bobs gently & fades out after first stroke */}
+            <div
+              ref={tooltipRef}
+              class="relative z-20 -mb-[84px] -ml-[80px] flex items-center gap-2 text-[#a133ff] select-none pointer-events-none transition-opacity duration-300"
+              style={{ opacity: hasDrawing() ? 0 : 1 }}
+            >
+              <svg width="55" height="45" viewBox="0 0 55 45" fill="none" aria-hidden="true">
+                <path
+                  d="M4 18C18 4 30 28 13 28C3 28 13 8 32 19C42 25 46 34 47 40M47 40L39 34M47 40L52 32"
+                  stroke="#a133ff"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <span class="text-[13px] font-medium leading-[1.2] text-left">
+                Draw your<br />symbol here
+              </span>
             </div>
 
-            <span class="relative z-0 font-black text-[#a133ff] text-[clamp(6rem,14.5vw,13.5rem)] leading-[0.82] tracking-[-0.04em] -ml-10 sm:-ml-[78px]">
-              WA
-            </span>
-          </div>
+            {/* Exact unified P [CANVAS 390x488] WA lockup */}
+            <div
+              data-donate-enter
+              class="relative flex items-center justify-center select-none will-change-transform"
+            >
+              <span class="relative z-0 font-black text-[#a133ff] text-[216px] leading-[0.82] tracking-[-0.04em] -mr-[78px]">
+                P
+              </span>
 
-          {/* Exact DrawControl bottom toolbar (w: 469, h: 53, y: 758 @ 1520x848) */}
-          <div class="fixed bottom-[37px] left-1/2 -translate-x-1/2 z-30 grid grid-cols-[53px_156px_156px_52px_52px] max-w-[95vw] w-[469px] h-[53px] bg-white border border-black/10">
+              {/* Borderless transparent 4:5 Canvas (390x488 @ 1520w, 720x900 internal) */}
+              <div class="relative z-10 w-[390px] h-[488px] flex items-center justify-center">
+                <canvas
+                  ref={canvasRef}
+                  onPointerDown={onPointerDown}
+                  onPointerMove={onPointerMove}
+                  onPointerUp={onPointerUp}
+                  onPointerCancel={onPointerUp}
+                  class="w-full h-full touch-none cursor-crosshair"
+                />
+              </div>
+
+              <span class="relative z-0 font-black text-[#a133ff] text-[216px] leading-[0.82] tracking-[-0.04em] -ml-[78px]">
+                WA
+              </span>
+            </div>
+
+            {/* Exact DrawControl bottom toolbar (w: 469, h: 53, y: 758 @ 1520x848) */}
+            <div class="absolute bottom-[37px] left-1/2 -translate-x-1/2 z-30 grid grid-cols-[53px_156px_156px_52px_52px] w-[469px] h-[53px] bg-white border border-black/10">
             {/* Reset */}
             <button
               type="button"
@@ -691,25 +721,26 @@ export function DonateCreatePage() {
         </main>
       </Show>
 
-      {/* Bottom Right Fixed NEXT STEP Button (exact 137x46 @ bottom 38px right 45px) */}
-      <Show when={step() < 4}>
-        <div class="fixed bottom-[38px] right-[45px] z-30">
-          <button
-            type="button"
-            disabled={step() === 1 && !hasDrawing()}
-            onClick={handleNextStep}
-            class="min-w-[137px] h-[46px] px-6 rounded-[56.25px] text-[13.1333px] font-semibold uppercase tracking-[0.08em] transition-all duration-200 whitespace-nowrap"
-            classList={{
-              'bg-[#a133ff] hover:bg-[#b35efd] text-white cursor-pointer':
-                !(step() === 1 && !hasDrawing()),
-              'bg-[#f6ebff] text-[#a133ff]/50 cursor-not-allowed':
-                step() === 1 && !hasDrawing(),
-            }}
-          >
-            {step() === 3 ? 'SIMULASI BAYAR' : 'NEXT STEP'}
-          </button>
-        </div>
-      </Show>
+        {/* Bottom Right NEXT STEP Button (exact 137x46 @ bottom 38px right 45px) */}
+        <Show when={step() < 4}>
+          <div class="absolute bottom-[38px] right-[45px] z-30">
+            <button
+              type="button"
+              disabled={step() === 1 && !hasDrawing()}
+              onClick={handleNextStep}
+              class="min-w-[137px] h-[46px] px-6 rounded-[56.25px] text-[13.1333px] font-semibold uppercase tracking-[0.08em] transition-all duration-200 whitespace-nowrap"
+              classList={{
+                'bg-[#a133ff] hover:bg-[#b35efd] text-white cursor-pointer':
+                  !(step() === 1 && !hasDrawing()),
+                'bg-[#f6ebff] text-[#a133ff]/50 cursor-not-allowed':
+                  step() === 1 && !hasDrawing(),
+              }}
+            >
+              {step() === 3 ? 'SIMULASI BAYAR' : 'NEXT STEP'}
+            </button>
+          </div>
+        </Show>
+      </div>
     </div>
   )
 }
