@@ -3,7 +3,8 @@
 Semua AI coding agent (Antigravity, Claude Code, Codex, Cursor, dll.) yang membuka repo `salingbantu-donation` **WAJIB mematuhi aturan ini tanpa pengecualian.**
 
 ## 1. Baca Konteks Sebelum Menulis Kode
-Sebelum membuat atau mengubah file apa pun, baca:
+Sebelum membuat atau mengubah file apa pun, wajib baca:
+- `docs/AGENT_CONTEXT.md` (ringkasan konteks tunggal proyek, arsitektur, dan keputusan yang dikunci)
 - `PRD.md` (ruang lingkup, alur donasi QRIS, CMS, dan 5 menu Admin)
 - `GLOSSARY.md` (istilah baku domain — jangan mengarang istilah baru)
 - `CONTRIBUTING.md` (pembagian role dan alur Git tim)
