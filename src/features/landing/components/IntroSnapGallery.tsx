@@ -23,6 +23,7 @@ export function IntroSnapGallery() {
       const items = gsap.utils.toArray<HTMLElement>('.powa-snap-item')
 
       items.forEach((item) => {
+        // Smooth parallax scrub across the whole pass
         const tl = gsap.timeline({
           scrollTrigger: {
             trigger: item,
@@ -32,20 +33,34 @@ export function IntroSnapGallery() {
           },
         })
 
-        // Enhanced 3D flip + tilt + parallax scrub variables (--p, --p2, --p3, --p4, --p5)
         tl.fromTo(
           item,
-          { '--p': 1, '--p2': 1, '--p3': 1, '--p4': 0.9, '--p5': -1 },
-          { '--p': 0, '--p2': 0, '--p3': 0, '--p4': 0, '--p5': 0, ease: 'power2.out', duration: 0.5 },
+          { '--p': 1, '--p3': 0.6, '--p4': 0.55, '--p5': -0.8 },
+          { '--p': 0, '--p3': 0, '--p4': 0, '--p5': 0, ease: 'power1.out', duration: 0.5 },
         ).to(item, {
           '--p': -1,
-          '--p2': -0.9,
-          '--p3': 0.35,
-          '--p4': -0.85,
-          '--p5': 0.85,
-          ease: 'power2.in',
+          '--p3': 0.3,
+          '--p4': -0.55,
+          '--p5': 0.8,
+          ease: 'power1.in',
           duration: 0.5,
         })
+
+        // Dedicated rotateY flip centered in the middle of the viewport so users clearly see it
+        gsap.fromTo(
+          item,
+          { '--p2': 0.55 },
+          {
+            '--p2': -0.55,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: item,
+              start: 'top 70%',
+              end: 'bottom 30%',
+              scrub: true,
+            },
+          },
+        )
       })
     }, rootRef)
 
@@ -78,10 +93,10 @@ export function IntroSnapGallery() {
               class="powa-snap-item flex justify-center items-center relative h-[100svh]"
               style={{
                 '--p': '1',
-                '--p2': '1',
-                '--p3': '1',
-                '--p4': '0.9',
-                '--p5': '-1',
+                '--p2': '0.55',
+                '--p3': '0.6',
+                '--p4': '0.55',
+                '--p5': '-0.8',
                 perspective: 'calc(var(--card-width) * 1.8)',
               }}
             >
