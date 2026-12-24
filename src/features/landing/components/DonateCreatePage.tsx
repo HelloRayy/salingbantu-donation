@@ -85,17 +85,34 @@ export function DonateCreatePage() {
     }
   }
 
-  // Multi-engine brush stroke (Bristles / Marker / Chalk + Eraser)
-  const stampBrush = (ctx: CanvasRenderingContext2D, x: number, y: number, angle = 0) => {
+  // Multi-engine brush stroke (Silky parallel-hairline Bristles / Marker / Chalk + Eraser)
+  const drawSegment = (
+    ctx: CanvasRenderingContext2D,
+    x0: number,
+    y0: number,
+    x1: number,
+    y1: number,
+  ) => {
     const r = weight()
+    const dx = x1 - x0
+    const dy = y1 - y0
+    const angle = Math.atan2(dy, dx)
+    const nx = Math.cos(angle + Math.PI / 2)
+    const ny = Math.sin(angle + Math.PI / 2)
+
     ctx.save()
     ctx.globalCompositeOperation = isEraser() ? 'destination-out' : 'source-over'
+    ctx.strokeStyle = '#a133ff'
     ctx.fillStyle = '#a133ff'
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
 
     if (isEraser()) {
+      ctx.lineWidth = r * 2.2
       ctx.beginPath()
-      ctx.arc(x, y, r * 1.2, 0, Math.PI * 2)
-      ctx.fill()
+      ctx.moveTo(x0, y0)
+      ctx.lineTo(x1, y1)
+      ctx.stroke()
       ctx.restore()
       return
     }
@@ -103,38 +120,47 @@ export function DonateCreatePage() {
     const kind = brushKind()
     if (kind === 'marker') {
       ctx.globalAlpha = 0.92
+      ctx.lineWidth = r * 1.3
       ctx.beginPath()
-      ctx.arc(x, y, r * 0.65, 0, Math.PI * 2)
-      ctx.fill()
+      ctx.moveTo(x0, y0)
+      ctx.lineTo(x1, y1)
+      ctx.stroke()
       ctx.restore()
       return
     }
 
     if (kind === 'chalk') {
-      const grains = 14
-      for (let i = 0; i < grains; i++) {
-        const a = Math.random() * Math.PI * 2
-        const d = Math.random() * r * 0.85
-        const gx = x + Math.cos(a) * d
-        const gy = y + Math.sin(a) * d
-        ctx.globalAlpha = 0.14 + Math.random() * 0.35
-        ctx.fillRect(gx, gy, 2.2, 2.2)
+      const dist = Math.hypot(dx, dy)
+      const steps = Math.max(1, Math.ceil(dist / 3))
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps
+        const cx = x0 + dx * t
+        const cy = y0 + dy * t
+        for (let g = 0; g < 10; g++) {
+          const a = Math.random() * Math.PI * 2
+          const d = Math.random() * r * 0.9
+          ctx.globalAlpha = 0.14 + Math.random() * 0.32
+          ctx.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 2.2, 2.2)
+        }
       }
       ctx.restore()
       return
     }
 
-    // Bristles: directional tapered brush hairs
-    const fibers = 10
-    for (let i = 0; i < fibers; i++) {
-      const spread = (i / (fibers - 1) - 0.5) * r * 0.9
-      const px = x + Math.cos(angle + Math.PI / 2) * spread + (Math.random() - 0.5) * 2
-      const py = y + Math.sin(angle + Math.PI / 2) * spread + (Math.random() - 0.5) * 2
-      const fiberR = Math.max(1.4, r * (0.16 + Math.random() * 0.22))
-      ctx.globalAlpha = 0.32 + Math.random() * 0.45
+    // Silky parallel-hairline Bristles matching powa.snp.agency
+    const hairs = 14
+    for (let i = 0; i < hairs; i++) {
+      const frac = i / (hairs - 1) - 0.5
+      const offset = frac * r * 1.45
+      const ox = nx * offset
+      const oy = ny * offset
+      const edgeFade = 1 - Math.abs(frac) * 1.15
+      ctx.globalAlpha = Math.max(0.12, edgeFade * (0.28 + Math.random() * 0.28))
+      ctx.lineWidth = Math.max(1.2, r * (0.11 + (1 - Math.abs(frac)) * 0.1))
       ctx.beginPath()
-      ctx.arc(px, py, fiberR, 0, Math.PI * 2)
-      ctx.fill()
+      ctx.moveTo(x0 + ox, y0 + oy)
+      ctx.lineTo(x1 + ox, y1 + oy)
+      ctx.stroke()
     }
     ctx.restore()
   }
@@ -148,7 +174,7 @@ export function DonateCreatePage() {
     canvasRef.setPointerCapture(e.pointerId)
     lastPt = getCanvasPoint(e)
     brushSound.startStroke()
-    stampBrush(ctx, lastPt.x, lastPt.y, 0)
+    drawSegment(ctx, lastPt.x, lastPt.y, lastPt.x + 0.1, lastPt.y + 0.1)
   }
 
   const onPointerMove = (e: PointerEvent) => {
@@ -156,17 +182,9 @@ export function DonateCreatePage() {
     const ctx = canvasRef.getContext('2d')
     if (!ctx) return
     const pt = getCanvasPoint(e)
-    const dx = pt.x - lastPt.x
-    const dy = pt.y - lastPt.y
-    const dist = Math.hypot(dx, dy)
-    const angle = Math.atan2(dy, dx)
-    const stepSize = 3
-    const steps = Math.max(1, Math.ceil(dist / stepSize))
+    const dist = Math.hypot(pt.x - lastPt.x, pt.y - lastPt.y)
     brushSound.updateStroke(dist)
-    for (let i = 1; i <= steps; i++) {
-      const t = i / steps
-      stampBrush(ctx, lastPt.x + dx * t, lastPt.y + dy * t, angle)
-    }
+    drawSegment(ctx, lastPt.x, lastPt.y, pt.x, pt.y)
     lastPt = pt
   }
 
@@ -362,25 +380,25 @@ export function DonateCreatePage() {
             </span>
           </div>
 
-          {/* Giant P [CANVAS] WA wordmark lockup with enlarged clean drawing container */}
+          {/* Giant P [CANVAS] WA wordmark lockup — canvas overlays P and WA seamlessly without box border */}
           <div class="relative flex items-center justify-center select-none">
-            <span class="font-black text-[#a133ff] text-[clamp(5rem,15vw,13rem)] leading-none tracking-[-0.04em]">
+            <span class="relative z-0 font-black text-[#a133ff] text-[clamp(6.5rem,18vw,15.5rem)] leading-[0.82] tracking-[-0.04em] -mr-8 sm:-mr-14">
               P
             </span>
 
-            {/* Enlarged clean 4:5 Canvas slot (watermark removed) */}
-            <div class="relative mx-2 sm:mx-3 w-[max(16rem,250px)] sm:w-[max(24rem,360px)] lg:w-[max(28rem,420px)] aspect-[4/5] flex items-center justify-center border border-[#a133ff]/15 bg-white/45">
+            {/* Borderless transparent 4:5 Canvas slot sitting over P and WA edges */}
+            <div class="relative z-10 w-[max(16rem,250px)] sm:w-[max(23rem,350px)] lg:w-[max(26rem,400px)] aspect-[4/5] flex items-center justify-center">
               <canvas
                 ref={canvasRef}
                 onPointerDown={onPointerDown}
                 onPointerMove={onPointerMove}
                 onPointerUp={onPointerUp}
                 onPointerCancel={onPointerUp}
-                class="relative z-10 w-full h-full touch-none cursor-crosshair"
+                class="w-full h-full touch-none cursor-crosshair"
               />
             </div>
 
-            <span class="font-black text-[#a133ff] text-[clamp(5rem,15vw,13rem)] leading-none tracking-[-0.04em]">
+            <span class="relative z-0 font-black text-[#a133ff] text-[clamp(6.5rem,18vw,15.5rem)] leading-[0.82] tracking-[-0.04em] -ml-8 sm:-ml-14">
               WA
             </span>
           </div>
