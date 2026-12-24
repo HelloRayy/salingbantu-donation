@@ -8,7 +8,9 @@ gsap.registerPlugin(ScrollTrigger)
 export function useSmoothScroll() {
   onMount(() => {
     const lenis = new Lenis({
-      duration: 1.15,
+      duration: 0.75,
+      wheelMultiplier: 1.35,
+      touchMultiplier: 1.6,
       smoothWheel: true,
     })
 
