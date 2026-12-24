@@ -16,11 +16,28 @@ const GALLERY_ITEMS = [
 
 export function IntroSnapGallery() {
   let rootRef: HTMLElement | undefined
+  let galleryRef: HTMLDivElement | undefined
 
   onMount(() => {
     if (!rootRef) return
     const ctx = gsap.context(() => {
       const items = gsap.utils.toArray<HTMLElement>('.powa-snap-item')
+
+      // Snap cleanly card-by-card so 1 scroll lands directly on each poster
+      if (galleryRef && items.length > 1) {
+        ScrollTrigger.create({
+          trigger: galleryRef,
+          start: 'top top',
+          end: 'bottom bottom',
+          snap: {
+            snapTo: 1 / (items.length - 1),
+            duration: { min: 0.22, max: 0.48 },
+            delay: 0.06,
+            ease: 'power2.inOut',
+            inertia: false,
+          },
+        })
+      }
 
       items.forEach((item) => {
         // Smooth parallax scrub across the whole pass
@@ -86,7 +103,10 @@ export function IntroSnapGallery() {
       </div>
 
       {/* Exact SnapGallery: 3D flip + parallax cards gliding over sticky headline */}
-      <div class="relative z-10 w-full -mt-[100svh] pointer-events-none [--card-width:max(19.875rem,222.6px)] [--card-height:max(26.5rem,296.8px)] md:[--card-width:max(26.25rem,294px)] md:[--card-height:max(35rem,392px)]">
+      <div
+        ref={galleryRef}
+        class="relative z-10 w-full -mt-[100svh] pointer-events-none [--card-width:max(19.875rem,222.6px)] [--card-height:max(26.5rem,296.8px)] md:[--card-width:max(26.25rem,294px)] md:[--card-height:max(35rem,392px)]"
+      >
         <For each={GALLERY_ITEMS}>
           {(item) => (
             <div
