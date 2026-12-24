@@ -3,6 +3,7 @@ import { createSignal, onCleanup, onMount } from 'solid-js'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import {
+  CustomCursor,
   HeroSection,
   LandingHeader,
   Preloader,
@@ -51,6 +52,7 @@ function LandingPage() {
 
   return (
     <div class="min-h-screen bg-[var(--sb-bg)] text-[var(--sb-ink)]">
+      <CustomCursor />
       <Preloader onComplete={() => setPreloaderDone(true)} />
       <LandingHeader ready={preloaderDone()} onDonateClick={handleDonateClick} />
 

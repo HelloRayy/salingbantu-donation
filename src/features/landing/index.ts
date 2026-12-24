@@ -1,4 +1,5 @@
 export { Preloader } from './components/Preloader'
 export { LandingHeader } from './components/LandingHeader'
 export { HeroSection } from './components/HeroSection'
+export { CustomCursor } from './components/CustomCursor'
 export { useSmoothScroll } from './hooks/useSmoothScroll'
