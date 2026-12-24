@@ -183,6 +183,18 @@ export function Preloader(props: { onComplete?: () => void }) {
                       : 'translateY(calc(var(--p) * -10%))',
                 }}
               />
+              {idx() === 0 && (
+                <div aria-hidden="true" class="absolute inset-0 pointer-events-none select-none">
+                  <div class="absolute inset-0 bg-black/38" />
+                  <div
+                    class="absolute bottom-0 left-0 right-0 h-[63%]"
+                    style={{
+                      background:
+                        'linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.65) 100%)',
+                    }}
+                  />
+                </div>
+              )}
             </div>
           )}
         </For>
