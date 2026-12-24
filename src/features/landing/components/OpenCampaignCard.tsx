@@ -29,8 +29,8 @@ export function OpenCampaignCard(props: OpenCampaignCardProps) {
       onClick={() => props.onClick?.()}
       class="group relative w-full aspect-[4/5] bg-[#141414] text-white overflow-hidden text-left block cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--campaign-accent)] focus-visible:outline-offset-2"
     >
-      {/* Full-bleed campaign image with subtle zoom on hover */}
-      <div class="absolute inset-0 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]">
+      {/* Full-bleed campaign image (static, no zoom on hover) */}
+      <div class="absolute inset-0">
         {props.imageUrl ? (
           <img
             src={props.imageUrl}
@@ -60,15 +60,25 @@ export function OpenCampaignCard(props: OpenCampaignCardProps) {
         }}
       />
 
-      {/* Deeper bottom-to-top gradient shadow on hover / active click */}
+      {/* Bottom-to-top gradient shadow on hover / active click */}
       <div
         aria-hidden="true"
-        class="absolute left-0 right-0 bottom-0 h-[90%] pointer-events-none opacity-0 translate-y-[14%] group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 group-active:opacity-100 group-active:translate-y-0 transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        class="absolute left-0 right-0 bottom-0 h-[92%] pointer-events-none opacity-0 translate-y-[14%] group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 group-active:opacity-100 group-active:translate-y-0 transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
         style={{
           background:
-            'linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.55) 45%, rgba(0, 0, 0, 0.92) 100%)',
+            'linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.58) 45%, rgba(0, 0, 0, 0.92) 100%)',
         }}
       />
+
+      {/* Centered Donate pill revealed on hover */}
+      <div class="absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
+        <span
+          data-cursor-invert
+          class="inline-flex items-center justify-center px-7 py-3 rounded-[56.25px] bg-[#a133ff] text-white text-[12px] font-semibold uppercase tracking-[0.08em] opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-[opacity,transform] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        >
+          DONASI
+        </span>
+      </div>
 
       {/* Minimalist bottom content */}
       <div class="absolute left-0 right-0 bottom-0 z-10 p-5 flex flex-col gap-2.5">
@@ -93,9 +103,7 @@ export function OpenCampaignCard(props: OpenCampaignCardProps) {
             </strong>{' '}
             / {formatCompactRupiah(props.targetAmount)}
           </span>
-          <span class="text-[11px] font-bold uppercase tracking-[0.08em] underline underline-offset-4 whitespace-nowrap transition-transform duration-200 group-hover:translate-x-[3px]">
-            Donasi →
-          </span>
+          <span class="text-[11px] font-semibold text-white/75">{progress()}%</span>
         </div>
       </div>
     </button>
