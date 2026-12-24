@@ -42,13 +42,16 @@ const DEFAULT_DISBURSEMENTS: DisbursementItem[] = [
   },
 ]
 
-export function CampaignTransparencySection() {
-  const collectedAmount = 68_400_000
+export function CampaignTransparencySection(props: {
+  extraCollected?: number
+  extraDonors?: number
+}) {
+  const collectedAmount = () => 68_400_000 + (props.extraCollected ?? 0)
   const targetAmount = 100_000_000
   const disbursedAmount = DEFAULT_DISBURSEMENTS.reduce((sum, item) => sum + item.amount, 0)
-  const remainingBalance = collectedAmount - disbursedAmount
-  const donorCount = 142
-  const progress = Math.min(100, Math.round((collectedAmount / targetAmount) * 100))
+  const remainingBalance = () => collectedAmount() - disbursedAmount
+  const donorCount = () => 142 + (props.extraDonors ?? 0)
+  const progress = () => Math.min(100, Math.round((collectedAmount() / targetAmount) * 100))
 
   const [activeProof, setActiveProof] = createSignal<DisbursementItem | null>(null)
   let sectionRef: HTMLElement | undefined
@@ -114,7 +117,7 @@ export function CampaignTransparencySection() {
             class="mt-4 flex items-baseline gap-3 tabular-nums opacity-0 will-change-transform"
           >
             <span class="font-extrabold italic text-[clamp(3.5rem,7vw,5.5rem)] leading-[0.82] tracking-[-0.03em] text-white">
-              {progress}%
+              {progress()}%
             </span>
             <span class="text-xs uppercase tracking-[0.12em] text-white/60">
               dari target
@@ -124,12 +127,12 @@ export function CampaignTransparencySection() {
           <div data-transp-reveal class="mt-5 opacity-0 will-change-transform">
             <div class="h-[2px] w-full bg-white/15">
               <div
-                class="h-full bg-[var(--campaign-accent)]"
-                style={{ width: `${progress}%` }}
+                class="h-full bg-[var(--campaign-accent)] transition-[width] duration-300"
+                style={{ width: `${progress()}%` }}
               />
             </div>
             <div class="mt-3 flex flex-wrap justify-between gap-2 text-sm tabular-nums">
-              <strong class="font-bold text-white">{formatRupiah(collectedAmount)}</strong>
+              <strong class="font-bold text-white">{formatRupiah(collectedAmount())}</strong>
               <span class="text-white/55">Target {formatRupiah(targetAmount)}</span>
             </div>
           </div>
@@ -151,7 +154,7 @@ export function CampaignTransparencySection() {
                 Saldo Belum Disalurkan
               </p>
               <p class="mt-1.5 text-lg sm:text-xl font-bold text-[#d7aaff]">
-                {formatRupiah(remainingBalance)}
+                {formatRupiah(remainingBalance())}
               </p>
             </div>
           </div>
@@ -160,7 +163,7 @@ export function CampaignTransparencySection() {
             data-transp-reveal
             class="mt-5 text-xs text-white/55 tabular-nums opacity-0 will-change-transform"
           >
-            Tercatat dari <strong class="text-white">{donorCount} donatur</strong> terkonfirmasi.
+            Tercatat dari <strong class="text-white">{donorCount()} donatur</strong> terkonfirmasi.
           </p>
         </div>
 
