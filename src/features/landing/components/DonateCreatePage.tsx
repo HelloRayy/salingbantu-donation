@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/solid-router'
 import { For, Show, createEffect, createSignal, onCleanup, onMount } from 'solid-js'
 import { Check, ChevronUp, Download, Eraser, RotateCcw, Volume2, VolumeX } from 'lucide-solid'
+import gsap from 'gsap'
 import { formatRupiah, generateTransactionCode } from '~/lib/utils'
 import { useBrushSound } from '../hooks/useBrushSound'
 
@@ -58,16 +59,52 @@ export function DonateCreatePage() {
   const [txCode, setTxCode] = createSignal('')
   const [posterUrl, setPosterUrl] = createSignal<string | null>(null)
 
+  let rootRef: HTMLDivElement | undefined
+  let stageRef: HTMLElement | undefined
+  let tooltipRef: HTMLDivElement | undefined
   let canvasRef: HTMLCanvasElement | undefined
   let emptyDataUrl = ''
   let drawing = false
   let lastPt = { x: 0, y: 0 }
 
   onMount(() => {
-    if (!canvasRef) return
-    canvasRef.width = 720
-    canvasRef.height = 900
-    emptyDataUrl = canvasRef.toDataURL('image/png', 1)
+    if (canvasRef) {
+      canvasRef.width = 720
+      canvasRef.height = 900
+      emptyDataUrl = canvasRef.toDataURL('image/png', 1)
+    }
+
+    // Exact POWA entrance motion (power3.out / power2.out, 0.5-0.7s)
+    if (rootRef) {
+      const ctx = gsap.context(() => {
+        gsap.fromTo(
+          '[data-donate-enter]',
+          { y: 18, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.6, stagger: 0.06, ease: 'power3.out' },
+        )
+        if (tooltipRef) {
+          gsap.to(tooltipRef, {
+            y: -6,
+            duration: 1.1,
+            repeat: -1,
+            yoyo: true,
+            ease: 'power2.inOut',
+          })
+        }
+      }, rootRef)
+      onCleanup(() => ctx.revert())
+    }
+  })
+
+  // Smooth step transition matching POWA (duration 0.5s, power3.out)
+  createEffect(() => {
+    const _current = step()
+    if (!stageRef) return
+    gsap.fromTo(
+      stageRef,
+      { y: 20, opacity: 0 },
+      { y: 0, opacity: 1, duration: 0.5, ease: 'power3.out' },
+    )
   })
 
   const checkHasDrawing = () => {
@@ -302,13 +339,17 @@ export function DonateCreatePage() {
 
   return (
     <div
+      ref={rootRef}
       class="relative min-h-[100svh] w-full overflow-hidden text-[#242424] flex flex-col justify-between transition-colors duration-500"
       style={{
         'background-color': step() === 4 ? '#dfc3f8' : '#f6f4f2',
       }}
     >
       {/* Top Header */}
-      <header class="relative z-20 px-6 sm:px-10 py-6 flex items-center justify-between">
+      <header
+        data-donate-enter
+        class="relative z-20 px-6 sm:px-10 py-6 flex items-center justify-between will-change-transform"
+      >
         <Link to="/" aria-label="home page" class="inline-flex items-center">
           <img
             src="/assets/powa/logo.svg"
@@ -330,7 +371,10 @@ export function DonateCreatePage() {
       </header>
 
       {/* Left Stepper Sidebar (matching powa.snp.agency/donate-&-create) */}
-      <aside class="hidden lg:flex fixed left-8 bottom-8 z-20 w-[260px] flex-col">
+      <aside
+        data-donate-enter
+        class="hidden lg:flex fixed left-8 bottom-8 z-20 w-[260px] flex-col will-change-transform"
+      >
         <For each={STEPS}>
           {(item, idx) => {
             const stepNum = idx() + 1
@@ -363,9 +407,16 @@ export function DonateCreatePage() {
 
       {/* Step 01: P [CANVAS] WA exact 1520x848 proportions */}
       <Show when={step() === 1}>
-        <main class="relative flex-1 flex flex-col items-center justify-center px-4 pb-20">
-          {/* Tooltip arrow + "Draw your symbol here" positioned right above the symbol slot */}
-          <div class="relative z-20 -mb-10 sm:-mb-14 -ml-16 sm:-ml-24 flex items-center gap-2 text-[#a133ff] select-none pointer-events-none">
+        <main
+          ref={stageRef}
+          class="relative flex-1 flex flex-col items-center justify-center px-4 pb-20 will-change-transform"
+        >
+          {/* Tooltip arrow + "Draw your symbol here" — bobs gently & fades out after first stroke */}
+          <div
+            ref={tooltipRef}
+            class="relative z-20 -mb-14 sm:-mb-[84px] -ml-14 sm:-ml-20 flex items-center gap-2 text-[#a133ff] select-none pointer-events-none transition-opacity duration-300"
+            style={{ opacity: hasDrawing() ? 0 : 1 }}
+          >
             <svg width="55" height="45" viewBox="0 0 55 45" fill="none" aria-hidden="true">
               <path
                 d="M4 18C18 4 30 28 13 28C3 28 13 8 32 19C42 25 46 34 47 40M47 40L39 34M47 40L52 32"
@@ -380,9 +431,12 @@ export function DonateCreatePage() {
             </span>
           </div>
 
-          {/* Exact P [CANVAS 390x488] WA lockup */}
-          <div class="relative flex items-center justify-center select-none">
-            <span class="relative z-0 font-black text-[#a133ff] text-[clamp(6rem,14vw,12.8rem)] leading-[0.82] tracking-[-0.04em] -mr-8 sm:-mr-12">
+          {/* Exact unified P [CANVAS 390x488] WA lockup */}
+          <div
+            data-donate-enter
+            class="relative flex items-center justify-center select-none will-change-transform"
+          >
+            <span class="relative z-0 font-black text-[#a133ff] text-[clamp(6rem,14.5vw,13.5rem)] leading-[0.82] tracking-[-0.04em] -mr-10 sm:-mr-[78px]">
               P
             </span>
 
@@ -398,7 +452,7 @@ export function DonateCreatePage() {
               />
             </div>
 
-            <span class="relative z-0 font-black text-[#a133ff] text-[clamp(6rem,14vw,12.8rem)] leading-[0.82] tracking-[-0.04em] -ml-8 sm:-ml-12">
+            <span class="relative z-0 font-black text-[#a133ff] text-[clamp(6rem,14.5vw,13.5rem)] leading-[0.82] tracking-[-0.04em] -ml-10 sm:-ml-[78px]">
               WA
             </span>
           </div>
@@ -510,7 +564,7 @@ export function DonateCreatePage() {
 
       {/* STEP 02 — SIGN THE PLEDGE */}
       <Show when={step() === 2}>
-        <main class="relative flex-1 flex items-center justify-center px-6 pb-24">
+        <main ref={stageRef} class="relative flex-1 flex items-center justify-center px-6 pb-24 will-change-transform">
           <div class="w-full max-w-[490px] flex flex-col gap-6">
             <div>
               <span class="text-[11px] font-bold uppercase tracking-[0.16em] text-[#a133ff]">
@@ -572,7 +626,7 @@ export function DonateCreatePage() {
 
       {/* STEP 03 — DONATE TO THE CAUSE (QRIS) */}
       <Show when={step() === 3}>
-        <main class="relative flex-1 flex items-center justify-center px-6 pb-24">
+        <main ref={stageRef} class="relative flex-1 flex items-center justify-center px-6 pb-24 will-change-transform">
           <div class="w-full max-w-[520px] flex flex-col gap-6">
             <div>
               <span class="text-[11px] font-bold uppercase tracking-[0.16em] text-[#a133ff]">
@@ -652,7 +706,7 @@ export function DonateCreatePage() {
 
       {/* STEP 04 — SHARE YOUR SYMBOL (CongratulationsScreen) */}
       <Show when={step() === 4}>
-        <main class="relative flex-1 flex flex-col items-center justify-center px-6 pb-24 text-center">
+        <main ref={stageRef} class="relative flex-1 flex flex-col items-center justify-center px-6 pb-24 text-center will-change-transform">
           <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-[#242424]">
             <Check class="w-4 h-4 text-[#a133ff]" />
             <span>Terkonfirmasi · {txCode()}</span>
