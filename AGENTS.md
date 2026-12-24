@@ -33,10 +33,12 @@ Jika tugas mengharuskan menyentuh **file di luar folder role** atau **file bersa
 - Merge PR atau branch ke `main` (hanya **Rayhan** sebagai gatekeeper `main` yang boleh melakukan ini).
 - `git reset --hard`, `git push --force`, atau menghapus branch milik orang lain.
 
+**Wajib commit & push di branch fitur setelah setiap tugas selesai & terverifikasi:**
+- Setelah setiap perubahan kode selesai dan lolos `pnpm lint` / `pnpm typecheck`, agent **WAJIB** menjalankan `git commit` (Conventional Commits: `<tipe>(<area>): <pesan>`) dan `git push` ke **branch fitur** aktif (`feat/*`, `fix/*`, `chore/*`, `docs/*`) agar riwayat commit tim selalu rapi dan up-to-date.
+
 **Wajib tanyakan konfirmasi user sebelum:**
 1. Membuat branch baru (pastikan dibuat dari `staging` terbaru dengan format `feat/landing-*`, `feat/admin-*`, `feat/db-*`, `fix/*`, atau `docs/*`).
-2. Menjalankan `git commit` (gunakan Conventional Commits: `<tipe>(<area>): <pesan>`).
-3. Menjalankan `git push` atau membuat Pull Request (target PR wajib ke `staging`, kecuali PR rilis `staging -> main` oleh Rayhan).
+2. Membuka Pull Request atau melakukan merge (target PR wajib ke `staging`, kecuali PR rilis `staging -> main` oleh Rayhan).
 
 ## 3. Verifikasi Wajib Sebelum Buka PR
 Sebelum menyarankan/membuka PR ke `staging`, jalankan dan laporkan hasilnya ke user:
