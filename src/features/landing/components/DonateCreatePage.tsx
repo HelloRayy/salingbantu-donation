@@ -1,13 +1,13 @@
 import { Link } from '@tanstack/solid-router'
 import { For, Show, createEffect, createSignal, onCleanup, onMount } from 'solid-js'
-import { Check, ChevronUp, Download, Eraser, RotateCcw, Volume2, VolumeX } from 'lucide-solid'
+import { Check, Download, Eraser, RotateCcw, Volume2, VolumeX } from 'lucide-solid'
 import gsap from 'gsap'
 import { formatRupiah, generateTransactionCode } from '~/lib/utils'
-import { useBrushSound } from '../hooks/useBrushSound'
 import {
-  POWA_BRUSH_OPTIONS,
-  createPowaBrushEngine,
+  POWA_BRUSHES,
+  createOfficialPowaBrush,
   type PowaBrushId,
+  type PowaBrushInstance,
 } from '../hooks/usePowaBrushes'
 
 const STEPS = [
@@ -43,13 +43,14 @@ export function DonateCreatePage() {
   const [stageScale, setStageScale] = createSignal(1)
   const [hasDrawing, setHasDrawing] = createSignal(false)
   const [isEraser, setIsEraser] = createSignal(false)
-  const [brushKind, setBrushKind] = createSignal<PowaBrushId>('wet')
+  const [brushKind, setBrushKind] = createSignal<PowaBrushId>('brush1')
   const [brushMenuOpen, setBrushMenuOpen] = createSignal(false)
   const [soundMuted, setSoundMuted] = createSignal(false)
-  const [weight, setWeight] = createSignal(18)
+  const [weight, setWeight] = createSignal(10)
   const [symbolDataUrl, setSymbolDataUrl] = createSignal<string | null>(null)
-  const brushSound = useBrushSound()
-  const brushEngine = createPowaBrushEngine()
+  let activeBrush: PowaBrushInstance | null = null
+  let activeAudio: HTMLAudioElement | null = null
+  let scaleScreen = 1
 
   const [donorName, setDonorName] = createSignal('')
   const [isAnonymous, setIsAnonymous] = createSignal(false)
@@ -67,7 +68,34 @@ export function DonateCreatePage() {
   let canvasRef: HTMLCanvasElement | undefined
   let emptyDataUrl = ''
   let drawing = false
-  let lastPt = { x: 0, y: 0 }
+
+  const activeBrushMeta = () => POWA_BRUSHES.find((b) => b.id === brushKind()) ?? POWA_BRUSHES[0]
+
+  const syncScaleScreen = () => {
+    if (!canvasRef) return
+    const rect = canvasRef.getBoundingClientRect()
+    if (rect.width > 0) {
+      scaleScreen = canvasRef.width / rect.width
+    }
+  }
+
+  const initBrush = (id: PowaBrushId) => {
+    activeBrush?.dispose?.()
+    activeBrush = createOfficialPowaBrush(id)
+    if (activeAudio) {
+      activeAudio.pause()
+      activeAudio.src = ''
+      activeAudio = null
+    }
+    const meta = POWA_BRUSHES.find((b) => b.id === id)
+    if (meta && typeof Audio !== 'undefined') {
+      const audio = new Audio(meta.soundSrc)
+      audio.loop = true
+      audio.volume = meta.soundVolume
+      audio.muted = soundMuted()
+      activeAudio = audio
+    }
+  }
 
   onMount(() => {
     const updateStageScale = () => {
@@ -75,6 +103,7 @@ export function DonateCreatePage() {
       const vh = window.visualViewport?.height ?? window.innerHeight
       // Mathematically cancels out browser zoom: (vw / REF_WIDTH) * zoom = constant physical size
       setStageScale(Math.min(vw / REF_WIDTH, vh / REF_HEIGHT))
+      syncScaleScreen()
     }
     updateStageScale()
     window.addEventListener('resize', updateStageScale)
@@ -84,14 +113,22 @@ export function DonateCreatePage() {
       canvasRef.width = 720
       canvasRef.height = 900
       emptyDataUrl = canvasRef.toDataURL('image/png', 1)
+      syncScaleScreen()
     }
 
-    // Drive Roller 50-particle spring brush on gsap.ticker (exact POWA pattern)
+    initBrush(brushKind())
+
+    // Official POWA gsap.ticker render loop (runs Graffiti drips, Roller 50-particle springs & Marker every frame)
     const onTick = () => {
-      if (!canvasRef || step() !== 1 || isEraser() || brushKind() !== 'roller') return
+      if (!canvasRef || step() !== 1 || !activeBrush) return
       const ctx = canvasRef.getContext('2d')
       if (!ctx) return
-      brushEngine.tickRoller(ctx, weight(), true)
+      syncScaleScreen()
+      ctx.globalCompositeOperation = isEraser() ? 'destination-out' : 'source-over'
+      activeBrush.setScale((weight() / 10) * scaleScreen)
+      ctx.save()
+      activeBrush.render(ctx)
+      ctx.restore()
     }
     gsap.ticker.add(onTick)
 
@@ -117,6 +154,11 @@ export function DonateCreatePage() {
         window.removeEventListener('resize', updateStageScale)
         window.visualViewport?.removeEventListener('resize', updateStageScale)
         gsap.ticker.remove(onTick)
+        activeBrush?.dispose?.()
+        if (activeAudio) {
+          activeAudio.pause()
+          activeAudio = null
+        }
         ctx.revert()
       })
     } else {
@@ -124,7 +166,26 @@ export function DonateCreatePage() {
         window.removeEventListener('resize', updateStageScale)
         window.visualViewport?.removeEventListener('resize', updateStageScale)
         gsap.ticker.remove(onTick)
+        activeBrush?.dispose?.()
+        if (activeAudio) {
+          activeAudio.pause()
+          activeAudio = null
+        }
       })
+    }
+  })
+
+  // Re-initialize official brush & MP3 audio when user switches brush
+  createEffect(() => {
+    const id = brushKind()
+    if (typeof window !== 'undefined' && canvasRef) {
+      initBrush(id)
+    }
+  })
+
+  createEffect(() => {
+    if (activeAudio) {
+      activeAudio.muted = soundMuted()
     }
   })
 
@@ -155,49 +216,43 @@ export function DonateCreatePage() {
   }
 
   const onPointerDown = (e: PointerEvent) => {
-    if (!canvasRef) return
+    if (!canvasRef || !activeBrush) return
     const ctx = canvasRef.getContext('2d')
     if (!ctx) return
     setBrushMenuOpen(false)
+    syncScaleScreen()
     drawing = true
     canvasRef.setPointerCapture(e.pointerId)
-    lastPt = getCanvasPoint(e)
-    brushSound.startStroke()
-    brushEngine.startStroke(
-      ctx,
-      brushKind(),
-      lastPt.x,
-      lastPt.y,
-      weight(),
-      e.pressure || 0.5,
-      isEraser(),
-    )
+    const pt = getCanvasPoint(e)
+    ctx.globalCompositeOperation = isEraser() ? 'destination-out' : 'source-over'
+    activeBrush.setScale((weight() / 10) * scaleScreen)
+    activeBrush.startStroke(pt.x, pt.y, e.pressure || 0.5)
+    if (activeAudio && !isEraser() && !soundMuted()) {
+      activeAudio.play().catch(() => {})
+    }
   }
 
   const onPointerMove = (e: PointerEvent) => {
-    if (!drawing || !canvasRef) return
+    if (!drawing || !canvasRef || !activeBrush) return
     const ctx = canvasRef.getContext('2d')
     if (!ctx) return
     const pt = getCanvasPoint(e)
-    const dist = Math.hypot(pt.x - lastPt.x, pt.y - lastPt.y)
-    brushSound.updateStroke(dist)
-    brushEngine.moveStroke(
-      ctx,
-      brushKind(),
-      pt.x,
-      pt.y,
-      weight(),
-      e.pressure || 0.5,
-      isEraser(),
-    )
-    lastPt = pt
+    ctx.globalCompositeOperation = isEraser() ? 'destination-out' : 'source-over'
+    activeBrush.moveStroke(pt.x, pt.y, e.pressure || 0.5)
+    if (activeAudio && activeAudio.paused && !isEraser() && !soundMuted()) {
+      activeAudio.play().catch(() => {})
+    }
   }
 
-  const onPointerUp = () => {
-    if (!drawing) return
+  const onPointerUp = (e: PointerEvent) => {
+    if (!drawing || !activeBrush) return
+    const pt = getCanvasPoint(e)
     drawing = false
-    brushEngine.endStroke()
-    brushSound.stopStroke()
+    activeBrush.endStroke(pt.x, pt.y, 0)
+    if (activeAudio) {
+      activeAudio.pause()
+      activeAudio.currentTime = 0
+    }
     checkHasDrawing()
   }
 
@@ -324,16 +379,16 @@ export function DonateCreatePage() {
           'transform-origin': 'center center',
         }}
       >
-        {/* Top Header */}
+        {/* Top Header — exact DevTools coords [45, 38, 134, 38] */}
         <header
           data-donate-enter
-          class="relative z-20 px-[40px] py-[28px] flex items-center justify-between will-change-transform"
+          class="absolute left-[45px] right-[45px] top-[38px] z-20 flex items-center justify-between will-change-transform"
         >
           <Link to="/" aria-label="home page" class="inline-flex items-center">
             <img
               src="/assets/powa/logo.svg"
               alt="POWA"
-              class="h-[41px] w-auto"
+              class="w-[134px] h-[38px]"
               style={{
                 filter:
                   'brightness(0) saturate(100%) invert(27%) sepia(92%) saturate(5687%) hue-rotate(269deg) brightness(99%) contrast(106%)',
@@ -341,205 +396,207 @@ export function DonateCreatePage() {
             />
           </Link>
 
-          <Link
-            to="/"
-            class="text-[#242424] text-[12px] font-semibold uppercase tracking-[0.06em] underline underline-offset-4 hover:opacity-70 transition-opacity"
+          <button
+            type="button"
+            aria-label={soundMuted() ? 'Nyalakan suara kuas' : 'Matikan suara kuas'}
+            onClick={() => setSoundMuted((prev) => !prev)}
+            class="w-9 h-9 flex items-center justify-center rounded-full border border-black/10 bg-white/80 hover:bg-white transition-colors cursor-pointer"
           >
-            ← Back to Home
-          </Link>
+            <Show when={soundMuted()} fallback={<Volume2 class="w-4 h-4 text-[#242424]" />}>
+              <VolumeX class="w-4 h-4 text-[#adabaa]" />
+            </Show>
+          </button>
         </header>
 
-        {/* Left Stepper Sidebar (matching powa.snp.agency/donate-&-create) */}
+        {/* Left Stepper Sidebar — exact DevTools coords left: 45px, bottom: 38px, w: 234px */}
         <aside
           data-donate-enter
-          class="flex absolute left-[32px] bottom-[32px] z-20 w-[260px] flex-col will-change-transform"
+          class="flex absolute left-[45px] bottom-[38px] z-20 w-[234px] flex-col will-change-transform"
         >
-        <For each={STEPS}>
-          {(item, idx) => {
-            const stepNum = idx() + 1
-            const isActive = () => step() === stepNum
-            const isDone = () => step() > stepNum
+          <For each={STEPS}>
+            {(item, idx) => {
+              const stepNum = idx() + 1
+              const isActive = () => step() === stepNum
+              const isDone = () => step() > stepNum
 
-            return (
-              <div class="py-3 border-b border-black/10 first:border-t-0">
-                <div
-                  class="flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.08em] transition-colors"
-                  classList={{
-                    'text-[#242424]': isActive(),
-                    'text-[#a133ff]': isDone(),
-                    'text-[#b7b6b4]': !isActive() && !isDone(),
-                  }}
-                >
-                  <span>{item.num}</span>
-                  <span>{item.title}</span>
+              return (
+                <div class="py-[13px] border-b border-black/10 last:border-b-0">
+                  <div
+                    class="flex items-center gap-3 text-[11.25px] font-semibold uppercase tracking-[0.06em] transition-colors"
+                    classList={{
+                      'text-[#242424]': isActive(),
+                      'text-[#a133ff]': isDone(),
+                      'text-[#b7b6b4]': !isActive() && !isDone(),
+                    }}
+                  >
+                    <span>{item.num}</span>
+                    <span>{item.title}</span>
+                  </div>
+                  <Show when={isActive()}>
+                    <p class="mt-4 w-[215px] text-[13.1333px] leading-[1.35] text-[#242424]">
+                      {item.desc}
+                    </p>
+                  </Show>
                 </div>
-                <Show when={isActive()}>
-                  <p class="mt-3 text-[12px] leading-[1.35] text-[#404040]">
-                    {item.desc}
-                  </p>
-                </Show>
-              </div>
-            )
-          }}
-        </For>
+              )
+            }}
+          </For>
         </aside>
 
-        {/* Step 01: P [CANVAS] WA exact 1520x848 proportions */}
+        {/* Step 01: Exact 1:1 powa.snp.agency/donate-&-create DOM coords on 1520x848 */}
         <Show when={step() === 1}>
-          <main
-            ref={stageRef}
-            class="relative flex-1 flex flex-col items-center justify-center pb-[80px] will-change-transform"
-          >
-            {/* Tooltip arrow + "Draw your symbol here" — bobs gently & fades out after first stroke */}
+          <main ref={stageRef} class="relative w-full h-full will-change-transform">
+            {/* Exact Tooltip arrow SVG (59x48) + "Draw your symbol here" at [533, 225, 140, 51] */}
             <div
               ref={tooltipRef}
-              class="relative z-20 -mb-[84px] -ml-[80px] flex items-center gap-2 text-[#a133ff] select-none pointer-events-none transition-opacity duration-300"
+              class="absolute left-[533px] top-[225px] z-20 flex items-start gap-2 select-none pointer-events-none transition-opacity duration-300"
               style={{ opacity: hasDrawing() ? 0 : 1 }}
             >
-              <svg width="55" height="45" viewBox="0 0 55 45" fill="none" aria-hidden="true">
+              <svg width="59" height="48" viewBox="0 0 59 48" fill="none" aria-hidden="true">
                 <path
-                  d="M4 18C18 4 30 28 13 28C3 28 13 8 32 19C42 25 46 34 47 40M47 40L39 34M47 40L52 32"
-                  stroke="#a133ff"
-                  stroke-width="1.6"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
+                  d="M57.3111 7.97536C57.8498 7.85372 58.188 7.3184 58.0663 6.77967C57.9447 6.24095 57.4094 5.90283 56.8706 6.02447L57.3111 7.97536ZM23.0913 24.9998L22.8951 24.0192L23.0913 24.9998ZM3.09221 6.99992L3.8732 7.62445L3.09221 6.99992ZM42.6317 47.888C43.1222 48.1419 43.7256 47.9501 43.9795 47.4597L48.1175 39.4674C48.3714 38.9769 48.1797 38.3735 47.6892 38.1196C47.1988 37.8656 46.5953 38.0574 46.3414 38.5478L42.6632 45.6521L35.5589 41.974C35.0685 41.72 34.4651 41.9118 34.2111 42.4022C33.9572 42.8927 34.1489 43.4961 34.6394 43.75L42.6317 47.888ZM56.8706 6.02447C48.8633 7.8324 44.5749 11.6071 40.2028 15.2297C35.8723 18.8179 31.402 22.3178 22.8951 24.0192L23.2874 25.9804C32.2798 24.1818 37.0593 20.4317 41.4788 16.7698C45.8567 13.1424 49.8184 9.6671 57.3111 7.97536L56.8706 6.02447ZM22.8951 24.0192C16.6197 25.2744 12.1453 25.0462 9.0138 24.0213C5.91223 23.0062 4.08579 21.1982 3.07635 19.1567C2.05312 17.0873 1.837 14.7076 2.10538 12.5516C2.37624 10.3757 3.12271 8.56295 3.8732 7.62445L2.31121 6.37538C1.26241 7.68692 0.421677 9.8867 0.120696 12.3045C-0.18277 14.7423 0.0446175 17.5376 1.28354 20.0432C2.53625 22.5766 4.79057 24.7435 8.39169 25.9221C11.9629 27.0909 16.8131 27.2753 23.2874 25.9804L22.8951 24.0192ZM3.8732 7.62445C5.38592 5.73277 7.46319 4.04093 9.93396 3.31046C12.3674 2.59105 15.2831 2.77232 18.5956 4.79141C21.94 6.82996 25.7061 10.7563 29.7075 17.5616C33.7044 24.3591 37.9025 33.9715 42.1385 47.3028L44.0446 46.6971C39.7808 33.2785 35.5287 23.516 31.4316 16.5479C27.3391 9.58762 23.3673 5.35767 19.6365 3.08365C15.8739 0.79018 12.377 0.502621 9.36694 1.39253C6.39426 2.27138 3.99721 4.26701 2.31121 6.37538L3.8732 7.62445Z"
+                  fill="#A133FF"
                 />
               </svg>
-              <span class="text-[13px] font-medium leading-[1.2] text-left">
+              <span class="text-[#a133ff] text-[13.1333px] font-normal leading-[1.15] text-center -mt-1">
                 Draw your<br />symbol here
               </span>
             </div>
 
-            {/* Exact unified P [CANVAS 390x488] WA lockup */}
-            <div
+            {/* Exact official 788x308 P [female symbol O 5% opacity] WA SVG at [391, 280, 739, 288] */}
+            <svg
               data-donate-enter
-              class="relative flex items-center justify-center select-none will-change-transform"
+              class="absolute left-[391px] top-[280px] w-[739px] h-[288px] z-0 select-none pointer-events-none will-change-transform"
+              viewBox="0 0 788 308"
+              fill="none"
+              aria-hidden="true"
             >
-              <span class="relative z-0 font-black text-[#a133ff] text-[216px] leading-[0.82] tracking-[-0.04em] -mr-[78px]">
-                P
-              </span>
+              <path
+                d="M666.608 117.057H716.713L691.529 44.4885L666.608 117.057ZM728.787 155.877H654.552L645.444 182.921H595.339L662.59 4.29968H720.469L788 182.921H737.878L728.77 155.877H728.787Z"
+                fill="#A133FF"
+              />
+              <path
+                d="M83.3436 43.1372H46.0856V83.3085H83.3436C95.6635 83.3085 104.789 75.5515 104.789 63.4949C104.789 51.4382 95.6811 43.1372 83.3436 43.1372ZM0 4.29968H89.5036C129.71 4.29968 151.682 31.3438 151.682 63.7581C151.682 96.1725 129.71 122.409 89.5036 122.409H46.0856V182.938H0V4.29968Z"
+                fill="#A133FF"
+              />
+              <path
+                d="M581.089 4.29968L541.655 122.778L511.276 4.29968H475.141L444.763 122.778L405.329 4.29968H355.224L422.475 182.921H465.77L493.2 69.5671L520.648 182.921H563.943L631.193 4.29968H581.089Z"
+                fill="#A133FF"
+              />
+              <path
+                d="M211.123 96.348C211.123 64.7234 231.85 42.6283 261.509 42.6283C291.168 42.6283 311.894 64.7234 311.894 96.348C311.894 127.973 291.168 150.068 261.509 150.068C231.85 150.068 211.123 127.973 211.123 96.348ZM360.98 96.348C360.98 40.6101 319.984 6.10352e-05 261.526 6.10352e-05C203.068 6.10352e-05 162.405 40.6277 162.405 96.348C162.405 145.206 193.767 182.816 241.484 191.029V228.743H201.173V269.862H241.484V307.647H282.621V269.862H322.213V228.743H282.621V190.836C329.619 182.219 360.98 144.82 360.98 96.348Z"
+                fill="#A133FF"
+                fill-opacity="0.05"
+              />
+            </svg>
 
-              {/* Borderless transparent 4:5 Canvas (390x488 @ 1520w, 720x900 internal) */}
-              <div class="relative z-10 w-[390px] h-[488px] flex items-center justify-center">
-                <canvas
-                  ref={canvasRef}
-                  onPointerDown={onPointerDown}
-                  onPointerMove={onPointerMove}
-                  onPointerUp={onPointerUp}
-                  onPointerCancel={onPointerUp}
-                  class="w-full h-full touch-none cursor-crosshair"
-                />
-              </div>
-
-              <span class="relative z-0 font-black text-[#a133ff] text-[216px] leading-[0.82] tracking-[-0.04em] -ml-[78px]">
-                WA
-              </span>
-            </div>
-
-            {/* Exact DrawControl bottom toolbar (w: 469, h: 53, y: 758 @ 1520x848) */}
-            <div class="absolute bottom-[37px] left-1/2 -translate-x-1/2 z-30 grid grid-cols-[53px_156px_156px_52px_52px] w-[469px] h-[53px] bg-white border border-black/10">
-            {/* Reset */}
-            <button
-              type="button"
-              aria-label="Reset kanvas"
-              onClick={handleResetCanvas}
-              class="h-full flex items-center justify-center border-r border-black/10 hover:bg-[#f6ebff] transition-colors cursor-pointer"
-            >
-              <RotateCcw class="w-4 h-4 text-[#242424]" />
-            </button>
-
-            {/* BRUSH selector with upward options */}
-            <div class="relative h-full border-r border-black/10">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsEraser(false)
-                  setBrushMenuOpen((prev) => !prev)
-                }}
-                class="w-full h-full px-3 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.06em] cursor-pointer"
-                classList={{ 'bg-[#f6ebff]/60': !isEraser() }}
-              >
-                <span>{brushKind()}</span>
-                <span class="inline-flex items-center gap-1.5">
-                  <span class="w-9 h-2.5 rounded-full bg-[#a133ff] block" />
-                  <ChevronUp
-                    class="w-3.5 h-3.5 transition-transform"
-                    classList={{ 'rotate-180': brushMenuOpen() }}
-                  />
-                </span>
-              </button>
-
-              <Show when={brushMenuOpen()}>
-                <div class="absolute left-0 right-0 bottom-full mb-1 bg-white border border-black/10 shadow-md">
-                  <For each={POWA_BRUSH_OPTIONS}>
-                    {(opt) => (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setBrushKind(opt.id)
-                          setIsEraser(false)
-                          setBrushMenuOpen(false)
-                        }}
-                        class="w-full h-11 px-3 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.06em] border-b border-black/10 last:border-b-0 hover:bg-[#f6ebff] cursor-pointer"
-                        classList={{ 'text-[#a133ff]': brushKind() === opt.id }}
-                      >
-                        <span>{opt.label}</span>
-                        <span class="w-9 h-2 rounded-full bg-[#a133ff] block" />
-                      </button>
-                    )}
-                  </For>
-                </div>
-              </Show>
-            </div>
-
-            {/* WEIGHT slider */}
-            <div class="h-full px-3 flex items-center justify-between gap-2 border-r border-black/10">
-              <span class="text-[11px] font-semibold uppercase tracking-[0.06em]">
-                WEIGHT
-              </span>
-              <input
-                type="range"
-                min="8"
-                max="36"
-                value={weight()}
-                onInput={(e) => setWeight(Number(e.currentTarget.value))}
-                class="w-16 accent-[#242424] cursor-pointer"
-                aria-label="Brush weight"
+            {/* Exact 390x488 transparent canvas at [438, 167] (720x900 internal) */}
+            <div class="absolute left-[438px] top-[167px] z-10 w-[390px] h-[488px]">
+              <canvas
+                ref={canvasRef}
+                onPointerDown={onPointerDown}
+                onPointerMove={onPointerMove}
+                onPointerUp={onPointerUp}
+                onPointerCancel={onPointerUp}
+                class="w-full h-full touch-none cursor-crosshair"
               />
             </div>
 
-            {/* Eraser */}
-            <button
-              type="button"
-              aria-label="Eraser"
-              onClick={() => setIsEraser((prev) => !prev)}
-              class="h-full flex items-center justify-center border-r border-black/10 transition-colors cursor-pointer"
-              classList={{
-                'bg-[#242424] text-white': isEraser(),
-                'text-[#242424] hover:bg-[#f6ebff]': !isEraser(),
-              }}
-            >
-              <Eraser class="w-4 h-4" />
-            </button>
+            {/* Exact DrawControl bottom toolbar at [526, 758, 469, 53] (53 | 182 | 182 | 53) */}
+            <div class="absolute left-[526px] top-[758px] z-30 grid grid-cols-[53px_182px_182px_52px] w-[469px] h-[53px] bg-white">
+              {/* Reset */}
+              <button
+                type="button"
+                aria-label="Reset kanvas"
+                onClick={handleResetCanvas}
+                class="h-full flex items-center justify-center border-r border-black/10 hover:bg-[#f6ebff] transition-colors cursor-pointer"
+              >
+                <RotateCcw class="w-[13px] h-[13px] text-[#242424]" />
+              </button>
 
-            {/* Sound Toggle */}
-            <button
-              type="button"
-              aria-label={soundMuted() ? 'Nyalakan suara kuas' : 'Matikan suara kuas'}
-              onClick={() => {
-                const next = !soundMuted()
-                setSoundMuted(next)
-                brushSound.setMuted(next)
-              }}
-              class="h-full flex items-center justify-center transition-colors cursor-pointer hover:bg-[#f6ebff]"
-            >
-              <Show when={soundMuted()} fallback={<Volume2 class="w-4 h-4 text-[#242424]" />}>
-                <VolumeX class="w-4 h-4 text-[#adabaa]" />
-              </Show>
-            </button>
-          </div>
-        </main>
-      </Show>
+              {/* BRUSH selector — exact 182x53 cell with 88x38 official swatch PNG */}
+              <div class="relative h-full border-r border-black/10">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsEraser(false)
+                    setBrushMenuOpen((prev) => !prev)
+                  }}
+                  class="w-full h-full pl-[16px] pr-[10px] flex items-center justify-between text-[11.25px] font-normal uppercase tracking-[0.04em] cursor-pointer transition-colors"
+                  classList={{
+                    'bg-[#f6ebff]': brushMenuOpen() || !isEraser(),
+                    'bg-white': isEraser() && !brushMenuOpen(),
+                  }}
+                >
+                  <span>BRUSH</span>
+                  <img
+                    src={activeBrushMeta().image}
+                    alt={activeBrushMeta().label}
+                    class="w-[88px] h-[38px] object-contain"
+                  />
+                </button>
+
+                <Show when={brushMenuOpen()}>
+                  <div class="absolute left-0 right-0 bottom-full bg-white border border-black/10">
+                    <For each={POWA_BRUSHES}>
+                      {(opt) => (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setBrushKind(opt.id)
+                            setIsEraser(false)
+                            setBrushMenuOpen(false)
+                          }}
+                          class="w-full h-[53px] pl-[16px] pr-[10px] flex items-center justify-between border-b border-black/10 last:border-b-0 hover:bg-[#f6ebff] cursor-pointer"
+                          classList={{ 'bg-[#f6ebff]/60': brushKind() === opt.id }}
+                        >
+                          <span class="text-[10px] font-semibold uppercase tracking-[0.04em] text-[#6b6b6b]">
+                            {opt.label.split(' ')[0]}
+                          </span>
+                          <img
+                            src={opt.image}
+                            alt={opt.label}
+                            class="w-[88px] h-[38px] object-contain"
+                          />
+                        </button>
+                      )}
+                    </For>
+                  </div>
+                </Show>
+              </div>
+
+              {/* WEIGHT slider — exact 182x53 cell */}
+              <div class="h-full px-[16px] flex items-center justify-between gap-2 border-r border-black/10">
+                <span class="text-[11.25px] font-normal uppercase tracking-[0.04em]">
+                  WEIGHT
+                </span>
+                <input
+                  type="range"
+                  min="5"
+                  max="25"
+                  value={weight()}
+                  onInput={(e) => setWeight(Number(e.currentTarget.value))}
+                  class="w-[78px] accent-[#000000] cursor-pointer"
+                  aria-label="Brush weight"
+                />
+              </div>
+
+              {/* Eraser — exact 53x53 cell */}
+              <button
+                type="button"
+                aria-label="Eraser"
+                onClick={() => setIsEraser((prev) => !prev)}
+                class="h-full flex items-center justify-center transition-colors cursor-pointer"
+                classList={{
+                  'bg-[#242424] text-white': isEraser(),
+                  'text-[#242424] hover:bg-[#f6ebff]': !isEraser(),
+                }}
+              >
+                <Eraser class="w-[14px] h-[14px]" />
+              </button>
+            </div>
+          </main>
+        </Show>
 
       {/* STEP 02 — SIGN THE PLEDGE */}
       <Show when={step() === 2}>
