@@ -2,6 +2,7 @@ import { Link } from '@tanstack/solid-router'
 import { For, Show, createEffect, createSignal, onCleanup, onMount } from 'solid-js'
 import { Check, Download, Eraser, RotateCcw, Volume2, VolumeX } from 'lucide-solid'
 import gsap from 'gsap'
+import { createMidtransQris } from '../services/midtransSandbox'
 import { formatRupiah, generateTransactionCode } from '~/lib/utils'
 import {
   POWA_BRUSHES,
@@ -41,6 +42,7 @@ const REF_HEIGHT = 848
 export function DonateCreatePage() {
   const [step, setStep] = createSignal<1 | 2 | 3 | 4>(1)
   const [stageScale, setStageScale] = createSignal(1)
+  const [isCompactViewport, setIsCompactViewport] = createSignal(false)
   const [hasDrawing, setHasDrawing] = createSignal(false)
   const [isEraser, setIsEraser] = createSignal(false)
   const [brushKind, setBrushKind] = createSignal<PowaBrushId>('brush1')
@@ -59,11 +61,16 @@ export function DonateCreatePage() {
 
   const [amount, setAmount] = createSignal(50_000)
   const [customAmount, setCustomAmount] = createSignal('')
+  const [amountChosen, setAmountChosen] = createSignal(false)
+  const [qrLoading, setQrLoading] = createSignal(false)
+  const [qrUrl, setQrUrl] = createSignal('')
   const [txCode, setTxCode] = createSignal('')
   const [posterUrl, setPosterUrl] = createSignal<string | null>(null)
 
   let rootRef: HTMLDivElement | undefined
   let stageRef: HTMLElement | undefined
+  let pledgeErrorRef: HTMLParagraphElement | undefined
+  let nextBtnRef: HTMLButtonElement | undefined
   let tooltipRef: HTMLDivElement | undefined
   let canvasRef: HTMLCanvasElement | undefined
   let emptyDataUrl = ''
@@ -97,12 +104,46 @@ export function DonateCreatePage() {
     }
   }
 
+  const STORAGE_KEY = 'sb_donate_draft_v1'
+
   onMount(() => {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY)
+      if (raw) {
+        const saved = JSON.parse(raw)
+        if (saved.step && saved.step >= 1 && saved.step <= 4) setStep(saved.step)
+        if (typeof saved.donorName === 'string') setDonorName(saved.donorName)
+        if (typeof saved.pledgeAccepted === 'boolean') setPledgeAccepted(saved.pledgeAccepted)
+        if (typeof saved.amount === 'number') setAmount(saved.amount)
+        if (typeof saved.customAmount === 'string') setCustomAmount(saved.customAmount)
+        if (typeof saved.amountChosen === 'boolean') setAmountChosen(saved.amountChosen)
+        if (typeof saved.symbolDataUrl === 'string' && saved.symbolDataUrl) {
+          setSymbolDataUrl(saved.symbolDataUrl)
+          setHasDrawing(true)
+          if (canvasRef) {
+            const img = new Image()
+            img.onload = () => {
+              const ctx = canvasRef?.getContext('2d')
+              if (ctx && canvasRef) {
+                ctx.clearRect(0, 0, canvasRef.width, canvasRef.height)
+                ctx.drawImage(img, 0, 0, canvasRef.width, canvasRef.height)
+              }
+            }
+            img.src = saved.symbolDataUrl
+          }
+        }
+      }
+    } catch {
+      // ignore corrupted draft
+    }
+
     const updateStageScale = () => {
       const vw = window.visualViewport?.width ?? window.innerWidth
       const vh = window.visualViewport?.height ?? window.innerHeight
-      // Mathematically cancels out browser zoom: (vw / REF_WIDTH) * zoom = constant physical size
-      setStageScale(Math.min(vw / REF_WIDTH, vh / REF_HEIGHT))
+      const compact = vw < 1024
+      setIsCompactViewport(compact)
+      // Mathematically cancels out browser zoom on desktop; keep fluid 100% width/height on compact viewports (<1024px)
+      setStageScale(compact ? 1 : Math.min(vw / REF_WIDTH, vh / REF_HEIGHT))
       syncScaleScreen()
     }
     updateStageScale()
@@ -187,6 +228,76 @@ export function DonateCreatePage() {
     if (activeAudio) {
       activeAudio.muted = soundMuted()
     }
+  })
+
+  createEffect(() => {
+    const val = finalAmount()
+    if (!amountChosen() || val <= 0) return
+    setQrLoading(true)
+    const timer = window.setTimeout(() => setQrLoading(false), 450)
+    onCleanup(() => window.clearTimeout(timer))
+  })
+
+  createEffect(() => {
+    if (pledgeError() && pledgeErrorRef) {
+      gsap.fromTo(
+        pledgeErrorRef,
+        { opacity: 0, y: -4, x: 0 },
+        { opacity: 1, y: 0, duration: 0.25, ease: 'power2.out' },
+      )
+      gsap.to(pledgeErrorRef, {
+        keyframes: [
+          { x: -7, duration: 0.06 },
+          { x: 7, duration: 0.06 },
+          { x: -5, duration: 0.06 },
+          { x: 5, duration: 0.06 },
+          { x: -2, duration: 0.05 },
+          { x: 0, duration: 0.05 },
+        ],
+        ease: 'power2.out',
+      })
+    }
+  })
+
+  createEffect(() => {
+    if (typeof window === 'undefined') return
+    try {
+      window.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          step: step(),
+          donorName: donorName(),
+          pledgeAccepted: pledgeAccepted(),
+          amount: amount(),
+          customAmount: customAmount(),
+          amountChosen: amountChosen(),
+          symbolDataUrl: symbolDataUrl(),
+        }),
+      )
+    } catch {
+      // ignore quota errors
+    }
+  })
+
+  createEffect(() => {
+    if (step() !== 3 || !amountChosen()) return
+    const amt = finalAmount()
+    if (amt <= 0) return
+    setQrLoading(true)
+    createMidtransQris({
+      orderId: `SB-${Date.now()}`,
+      amount: amt,
+      donorName: donorName() || 'Anonymous',
+    })
+      .then((res) => {
+        setQrUrl(res.qrUrl)
+      })
+      .catch(() => {
+        setQrUrl('')
+      })
+      .finally(() => {
+        setQrLoading(false)
+      })
   })
 
   // Smooth step transition matching POWA (duration 0.5s, power3.out)
@@ -373,9 +484,9 @@ export function DonateCreatePage() {
       <div
         class="relative shrink-0 flex flex-col justify-between"
         style={{
-          width: `${REF_WIDTH}px`,
-          height: `${REF_HEIGHT}px`,
-          transform: `scale(${stageScale()})`,
+          width: isCompactViewport() ? '100%' : `${REF_WIDTH}px`,
+          height: isCompactViewport() ? '100dvh' : `${REF_HEIGHT}px`,
+          transform: isCompactViewport() ? 'none' : `scale(${stageScale()})`,
           'transform-origin': 'center center',
         }}
       >
@@ -408,10 +519,24 @@ export function DonateCreatePage() {
           </button>
         </header>
 
+        {/* Mobile Top Bar (<768px) */}
+        <div class="flex md:hidden items-center justify-between px-5 pt-4 pb-2 relative z-20">
+          <Link
+            to="/"
+            class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#242424] underline underline-offset-4"
+          >
+            BACK
+          </Link>
+          <span class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#242424]">
+            STEP 0{step()} / 04
+          </span>
+          <span class="w-8" />
+        </div>
+
         {/* Left Stepper Sidebar — exact DevTools coords left: 45px, bottom: 38px, w: 234px */}
         <aside
           data-donate-enter
-          class="flex absolute left-[45px] bottom-[38px] z-20 w-[234px] flex-col will-change-transform"
+          class="hidden md:flex absolute left-[45px] bottom-[38px] z-20 w-[234px] flex-col will-change-transform"
         >
           <For each={STEPS}>
             {(item, idx) => {
@@ -421,17 +546,22 @@ export function DonateCreatePage() {
 
               return (
                 <div class="py-[13px] border-b border-black/10 last:border-b-0">
-                  <div
-                    class="flex items-center gap-3 text-[11.25px] font-semibold uppercase tracking-[0.06em] transition-colors"
+                  <button
+                    type="button"
+                    disabled={!isDone()}
+                    onClick={() => {
+                      if (isDone()) setStep(stepNum as 1 | 2 | 3 | 4)
+                    }}
+                    class="w-full text-left flex items-center gap-3 text-[11.25px] font-semibold uppercase tracking-[0.06em] transition-colors"
                     classList={{
-                      'text-[#242424]': isActive(),
-                      'text-[#a133ff]': isDone(),
-                      'text-[#b7b6b4]': !isActive() && !isDone(),
+                      'text-[#242424] cursor-default': isActive(),
+                      'text-[#a133ff] hover:opacity-75 cursor-pointer': isDone(),
+                      'text-[#b7b6b4] cursor-default': !isActive() && !isDone(),
                     }}
                   >
                     <span>{item.num}</span>
                     <span>{item.title}</span>
-                  </div>
+                  </button>
                   <Show when={isActive()}>
                     <p class="mt-4 w-[215px] text-[13.1333px] leading-[1.35] text-[#242424]">
                       {item.desc}
@@ -466,7 +596,7 @@ export function DonateCreatePage() {
             {/* Exact official 788x308 P [female symbol O 5% opacity] WA SVG at [391, 280, 739, 288] */}
             <svg
               data-donate-enter
-              class="absolute left-[391px] top-[280px] w-[739px] h-[288px] z-0 select-none pointer-events-none will-change-transform"
+              class="hidden md:block absolute left-[391px] top-[280px] w-[739px] h-[288px] z-0 select-none pointer-events-none will-change-transform"
               viewBox="0 0 788 308"
               fill="none"
               aria-hidden="true"
@@ -490,8 +620,23 @@ export function DonateCreatePage() {
               />
             </svg>
 
-            {/* Exact 390x488 transparent canvas at [438, 167] (720x900 internal) */}
-            <div class="absolute left-[438px] top-[167px] z-10 w-[390px] h-[488px]">
+            {/* Mobile-only centered Venus symbol (<768px) */}
+            <svg
+              data-donate-enter
+              class="block md:hidden absolute left-1/2 -translate-x-1/2 top-[210px] w-[240px] h-[360px] z-0 select-none pointer-events-none will-change-transform"
+              viewBox="160 0 205 310"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M211.123 96.348C211.123 64.7234 231.85 42.6283 261.509 42.6283C291.168 42.6283 311.894 64.7234 311.894 96.348C311.894 127.973 291.168 150.068 261.509 150.068C231.85 150.068 211.123 127.973 211.123 96.348ZM360.98 96.348C360.98 40.6101 319.984 6.10352e-05 261.526 6.10352e-05C203.068 6.10352e-05 162.405 40.6277 162.405 96.348C162.405 145.206 193.767 182.816 241.484 191.029V228.743H201.173V269.862H241.484V307.647H282.621V269.862H322.213V228.743H282.621V190.836C329.619 182.219 360.98 144.82 360.98 96.348Z"
+                fill="#A133FF"
+                fill-opacity="0.06"
+              />
+            </svg>
+
+            {/* Exact 390x488 transparent canvas at [438, 167] on desktop, centered on mobile */}
+            <div class="absolute left-1/2 -translate-x-1/2 top-[110px] w-[320px] h-[400px] md:left-[438px] md:translate-x-0 md:top-[167px] md:w-[390px] md:h-[488px] z-10">
               <canvas
                 ref={canvasRef}
                 onPointerDown={onPointerDown}
@@ -502,8 +647,8 @@ export function DonateCreatePage() {
               />
             </div>
 
-            {/* Exact DrawControl bottom toolbar at [526, 758, 469, 53] (53 | 182 | 182 | 53) */}
-            <div class="absolute left-[526px] top-[758px] z-30 grid grid-cols-[53px_182px_182px_52px] w-[469px] h-[53px] bg-white">
+            {/* Exact DrawControl bottom toolbar: stacked full-width on mobile, [526, 758, 469, 53] on desktop */}
+            <div class="fixed left-0 right-0 bottom-0 md:absolute md:left-[526px] md:right-auto md:top-[758px] md:bottom-auto z-30 grid grid-cols-1 md:grid-cols-[53px_182px_182px_52px] w-full md:w-[469px] md:h-[53px] bg-white border-t border-black/10 md:border-t-0">
               {/* Reset */}
               <button
                 type="button"
@@ -537,7 +682,7 @@ export function DonateCreatePage() {
                 </button>
 
                 <Show when={brushMenuOpen()}>
-                  <div class="absolute left-0 right-0 bottom-full bg-white border border-black/10">
+                  <div class="absolute left-0 right-0 bottom-full z-50 bg-white border border-black/10">
                     <For each={POWA_BRUSHES}>
                       {(opt) => (
                         <button
@@ -600,142 +745,229 @@ export function DonateCreatePage() {
 
       {/* STEP 02 — SIGN THE PLEDGE */}
       <Show when={step() === 2}>
-        <main ref={stageRef} class="relative flex-1 flex items-center justify-center px-6 pb-24 will-change-transform">
-          <div class="w-full max-w-[490px] flex flex-col gap-6">
-            <div>
-              <span class="text-[11px] font-bold uppercase tracking-[0.16em] text-[#a133ff]">
-                02 / Sign The Pledge
-              </span>
-              <h1 class="mt-2 font-extrabold italic uppercase text-4xl sm:text-5xl leading-[0.86] tracking-[-0.02em]">
-                Stand Together With Us
-              </h1>
-            </div>
-
-            <div>
-              <label class="block text-xs font-bold uppercase tracking-[0.1em] text-[#404040]">
-                Nama Anda
-              </label>
-              <input
-                type="text"
-                disabled={isAnonymous()}
-                placeholder={isAnonymous() ? 'Tercatat sebagai Anonim' : 'Masukkan nama untuk poster dukungan'}
-                value={donorName()}
-                onInput={(e) => setDonorName(e.currentTarget.value)}
-                class="mt-2 w-full px-4 py-3.5 bg-white border border-black/15 text-sm focus:outline-none focus:border-[#a133ff] disabled:bg-[#e9e6e2]"
-              />
-              <label class="mt-3 inline-flex items-center gap-2 text-xs text-[#404040] cursor-pointer">
+        <main
+          ref={stageRef}
+          class="relative flex-1 flex flex-col items-center justify-center px-6 pb-20 will-change-transform select-none"
+        >
+          <div class="flex flex-col items-center text-center uppercase font-extrabold italic text-[#a133ff] leading-[0.88] tracking-[-0.02em]">
+            <div class="flex items-center justify-center gap-4 sm:gap-6 text-[52px] sm:text-[96px] lg:text-[116px]">
+              <span>I,(</span>
+              <div class="flex flex-col items-center not-italic font-normal tracking-normal px-2 sm:px-4">
+                <span class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.08em] text-[#242424] mb-2">
+                  ADD YOUR NAME TO THE PROTEST
+                </span>
                 <input
-                  type="checkbox"
-                  checked={isAnonymous()}
-                  onChange={(e) => setIsAnonymous(e.currentTarget.checked)}
-                  class="accent-[#a133ff] w-4 h-4"
+                  type="text"
+                  disabled={isAnonymous()}
+                  placeholder={isAnonymous() ? 'Anonymous' : 'Sign your name'}
+                  value={donorName()}
+                  onInput={(e) => setDonorName(e.currentTarget.value)}
+                  class="w-[200px] sm:w-[280px] bg-transparent border-b border-black/25 pb-1.5 text-center text-[16px] sm:text-[20px] font-semibold italic text-[#242424] placeholder:text-[#b7b6b4] focus:outline-none focus:border-[#a133ff]"
                 />
-                Sembunyikan nama saya (tampilkan sebagai Anonim)
-              </label>
+              </div>
+              <span>)</span>
             </div>
+            <div class="text-[52px] sm:text-[96px] lg:text-[116px]">PLEDGE TO STAND</div>
+            <div class="text-[52px] sm:text-[96px] lg:text-[116px]">AGAINST WOMEN</div>
+            <div class="text-[52px] sm:text-[96px] lg:text-[116px]">ABUSE IN SA.</div>
+          </div>
 
-            <label
-              class="flex items-start gap-3 p-4 bg-white border cursor-pointer transition-colors"
-              classList={{
-                'border-[#ff4b55]': pledgeError(),
-                'border-black/15': !pledgeError(),
-              }}
-            >
+          <div class="absolute bottom-[42px] right-[220px] z-20 flex flex-col items-end gap-1">
+            <label class="flex items-center gap-2.5 text-[11px] sm:text-[12px] text-[#242424] cursor-pointer">
               <input
                 type="checkbox"
                 checked={pledgeAccepted()}
                 onChange={(e) => setPledgeAccepted(e.currentTarget.checked)}
-                class="mt-0.5 accent-[#a133ff] w-4 h-4 shrink-0"
+                class="accent-[#a133ff] w-3.5 h-3.5 shrink-0"
               />
-              <span class="text-xs sm:text-sm leading-snug text-[#404040]">
-                Saya menyetujui simbol dukungan saya ditampilkan secara publik sebagai bagian dari kampanye solidaritas SalingBantu.
+              <span>
+                By choosing to sign my name, I accept POWA&apos;s{' '}
+                <a href="/terms" class="underline underline-offset-2">
+                  Terms and Condition
+                </a>{' '}
+                and{' '}
+                <a href="/privacy" class="underline underline-offset-2">
+                  Privacy Policy
+                </a>
               </span>
             </label>
             <Show when={pledgeError()}>
-              <p class="text-xs text-[#ff4b55] font-medium -mt-3">
-                Centang persetujuan ikrar terlebih dahulu untuk melanjutkan.
+              <p
+                ref={pledgeErrorRef}
+                class="text-[11px] text-[#ff4b55] font-medium will-change-transform"
+              >
+                Please accept the Terms and Condition and Privacy Policy to continue.
               </p>
             </Show>
           </div>
         </main>
       </Show>
 
-      {/* STEP 03 — DONATE TO THE CAUSE (QRIS) */}
+      {/* STEP 03 — DONATE TO THE CAUSE */}
       <Show when={step() === 3}>
-        <main ref={stageRef} class="relative flex-1 flex items-center justify-center px-6 pb-24 will-change-transform">
-          <div class="w-full max-w-[520px] flex flex-col gap-6">
-            <div>
-              <span class="text-[11px] font-bold uppercase tracking-[0.16em] text-[#a133ff]">
-                03 / Donate To The Cause · {txCode()}
-              </span>
-              <h1 class="mt-2 font-extrabold italic uppercase text-4xl sm:text-5xl leading-[0.86] tracking-[-0.02em]">
-                Salurkan Donasi
+        <main
+          ref={stageRef}
+          class="relative flex-1 flex items-center justify-center px-6 lg:pl-[280px] lg:pr-12 pb-24 will-change-transform"
+        >
+          <div class="w-full max-w-[920px] flex flex-col lg:flex-row items-start justify-between gap-10">
+            {/* Left / Center Copy & Presets */}
+            <div class="flex-1 max-w-[480px] flex flex-col">
+              <h1 class="font-extrabold uppercase text-[#a133ff] text-[36px] sm:text-[46px] leading-[0.94] tracking-[-0.02em]">
+                MAKE A DONATION
+                <br />
+                TO POWA AND
+                <br />
+                PROTECT WOMEN
+                <br />
+                BY DESIGN.
               </h1>
-            </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <For each={PRESET_AMOUNTS}>
-                {(preset) => (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAmount(preset)
-                      setCustomAmount('')
+              <p class="mt-5 text-[12.5px] sm:text-[13px] leading-[1.45] text-[#242424]">
+                Your donation to POWA directly supports women experiencing gender-based violence, providing them with essential services, legal support and safe shelter. Every contribution makes a significant impact, no matter the size. Your donation and support can be the difference between fear and safety, struggle and empowerment.
+              </p>
+
+              <div class="mt-10 flex flex-col gap-6">
+                <div class="flex flex-wrap items-center gap-6 sm:gap-9">
+                  <For each={[
+                    { label: 'Rp50rb', value: 50000 },
+                    { label: 'Rp100rb', value: 100000 },
+                    { label: 'Rp250rb', value: 250000 },
+                  ]}>
+                    {(preset) => (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAmount(preset.value)
+                          setCustomAmount('')
+                          setAmountChosen(true)
+                        }}
+                        class="whitespace-nowrap font-extrabold text-[26px] sm:text-[32px] leading-none tracking-[-0.02em] text-[#a133ff] pb-1 border-b-2 cursor-pointer transition-all"
+                        classList={{
+                          'opacity-100 border-[#a133ff]': amountChosen() && !customAmount() && amount() === preset.value,
+                          'opacity-45 border-transparent hover:opacity-80': !amountChosen() || Boolean(customAmount()) || amount() !== preset.value,
+                        }}
+                      >
+                        {preset.label}
+                      </button>
+                    )}
+                  </For>
+                </div>
+
+                <div class="flex flex-col items-start gap-1.5">
+                  <span class="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#242424]">
+                    ATAU MASUKKAN NOMINAL LAIN (RP)
+                  </span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="Rp 150.000"
+                    value={customAmount() ? `Rp ${Number(customAmount()).toLocaleString('id-ID')}` : ''}
+                    onKeyDown={(e) => {
+                      if (
+                        e.ctrlKey ||
+                        e.metaKey ||
+                        ['Backspace', 'Delete', 'Tab', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)
+                      ) {
+                        return
+                      }
+                      if (!/^\d$/.test(e.key)) {
+                        e.preventDefault()
+                      }
                     }}
-                    class="py-3 px-3 border text-xs sm:text-sm font-bold tabular-nums cursor-pointer transition-colors"
-                    classList={{
-                      'bg-[#242424] text-white border-[#242424]':
-                        !customAmount() && amount() === preset,
-                      'bg-white text-[#242424] border-black/15 hover:border-[#242424]':
-                        Boolean(customAmount()) || amount() !== preset,
+                    onInput={(e) => {
+                      const val = e.currentTarget.value.replace(/\D/g, '')
+                      setCustomAmount(val)
+                      setAmountChosen(Boolean(val))
                     }}
-                  >
-                    {formatRupiah(preset)}
-                  </button>
-                )}
-              </For>
-            </div>
-
-            <input
-              type="number"
-              min="1000"
-              placeholder="Nominal lain (Rp)"
-              value={customAmount()}
-              onInput={(e) => setCustomAmount(e.currentTarget.value)}
-              class="w-full px-4 py-3 bg-white border border-black/15 text-sm focus:outline-none focus:border-[#a133ff]"
-            />
-
-            <div class="p-5 bg-white border border-black/15 flex flex-col sm:flex-row items-center gap-5">
-              <svg viewBox="0 0 120 120" class="w-28 h-28 shrink-0" aria-label="QRIS Simulasi">
-                <rect width="120" height="120" fill="#fff" />
-                <rect x="8" y="8" width="32" height="32" fill="#242424" />
-                <rect x="14" y="14" width="20" height="20" fill="#fff" />
-                <rect x="18" y="18" width="12" height="12" fill="#242424" />
-                <rect x="80" y="8" width="32" height="32" fill="#242424" />
-                <rect x="86" y="14" width="20" height="20" fill="#fff" />
-                <rect x="90" y="18" width="12" height="12" fill="#242424" />
-                <rect x="8" y="80" width="32" height="32" fill="#242424" />
-                <rect x="14" y="86" width="20" height="20" fill="#fff" />
-                <rect x="18" y="90" width="12" height="12" fill="#242424" />
-                <rect x="48" y="48" width="24" height="24" fill="#a133ff" />
-                <rect x="48" y="14" width="10" height="10" fill="#242424" />
-                <rect x="64" y="20" width="8" height="18" fill="#242424" />
-                <rect x="16" y="52" width="20" height="8" fill="#242424" />
-                <rect x="82" y="52" width="24" height="12" fill="#242424" />
-                <rect x="52" y="84" width="16" height="24" fill="#242424" />
-              </svg>
-              <div class="text-center sm:text-left">
-                <p class="text-xs uppercase tracking-[0.12em] text-[#6b6b6b]">
-                  QRIS Simulasi SalingBantu
-                </p>
-                <p class="mt-1 text-2xl font-extrabold italic tabular-nums">
-                  {formatRupiah(finalAmount())}
-                </p>
-                <p class="mt-1 text-xs text-[#6b6b6b]">
-                  Tekan <strong>SIMULASI BAYAR</strong> di kanan bawah untuk mengonfirmasi transaksi.
-                </p>
+                    class="w-full max-w-[320px] bg-transparent border-b border-black/25 pb-1.5 text-[26px] sm:text-[32px] font-extrabold leading-none tracking-[-0.02em] text-[#242424] placeholder:text-[#b7b6b4] focus:outline-none focus:border-[#a133ff] tabular-nums"
+                  />
+                </div>
               </div>
+
+              <p class="mt-2 text-[10px] font-semibold uppercase tracking-[0.04em] text-[#242424]">
+                YOUR DONATION SUPPORTS PROVIDING ESSENTIAL SERVICES, LEGAL SUPPORT AND SAFE SHELTER
+              </p>
+
+              <p class="mt-5 text-[12px] leading-[1.45] text-[#242424]">
+                Not sure how much to donate? You can make a donation of any size; every contribution helps our mission.
+              </p>
+
+              <label class="mt-8 flex items-center gap-2.5 text-[12px] text-[#242424] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={pledgeAccepted()}
+                  onChange={(e) => setPledgeAccepted(e.currentTarget.checked)}
+                  class="accent-[#a133ff] w-4 h-4 rounded-full shrink-0"
+                />
+                <span>I have donated via EFT or QR Code.</span>
+              </label>
             </div>
+
+            {/* Right Bank / QR Card (muncul setelah user pilih/isi nominal) */}
+            <Show when={amountChosen() && finalAmount() > 0}>
+              <div class="w-full lg:w-[270px] shrink-0 bg-white border border-black/10 flex flex-col">
+                <div class="p-6 min-h-[200px] flex flex-col items-center justify-center border-b border-black/10">
+                  <Show
+                    when={!qrLoading()}
+                    fallback={
+                      <div class="flex flex-col items-center gap-2.5 py-6">
+                        <div class="w-8 h-8 border-2 border-[#a133ff] border-t-transparent rounded-full animate-spin" />
+                        <span class="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#6b6b6b]">
+                          Memuat QRIS...
+                        </span>
+                      </div>
+                    }
+                  >
+                    <div class="p-2.5 bg-white border border-black/10 rounded-lg">
+                      <Show
+                        when={qrUrl().startsWith('http')}
+                        fallback={
+                          <svg
+                            viewBox="0 0 21 21"
+                            class="w-40 h-40 text-[#242424]"
+                            fill="currentColor"
+                            aria-label="QRIS Code"
+                          >
+                            <path d="M0 0h7v7H0V0zm1 1v5h5V1H1zm1 1h3v3H2V2zm12-2h7v7h-7V0zm1 1v5h5V1h-5zm1 1h3v3h-3V2zM0 14h7v7H0v-7zm1 1v5h5v-5H1zm1 1h3v3H2v-3zM9 0h2v2H9V0zm2 2h2v2h-2V2zM9 4h2v2H9V4zm2 2h2v2h-2V6zM9 8h4v2H9V8zm-9 1h2v2H0V9zm3 0h3v2H3V9zm4 0h1v3H7V9zm7 0h2v2h-2V9zm3 0h4v2h-4V9zm-8 3h2v2H9v-2zm3 0h2v3h-2v-3zm3 2h2v2h-2v-2zm3-2h3v2h-3v-2zm-9 3h2v2H9v-2zm0 3h2v3H9v-3zm3 0h3v2h-3v-2zm4 0h2v3h-2v-3zm3 0h2v2h-2v-2zm-3-3h2v2h-2v-2zm3 2h2v2h-2v-2z" />
+                          </svg>
+                        }
+                      >
+                        <img
+                          src={qrUrl()}
+                          alt="Midtrans Sandbox QRIS"
+                          class="w-40 h-40 object-contain"
+                        />
+                      </Show>
+                    </div>
+                    <span class="mt-3 text-[15px] font-extrabold tabular-nums text-[#a133ff]">
+                      {formatRupiah(finalAmount())}
+                    </span>
+                    <span class="mt-0.5 text-[10px] font-medium uppercase tracking-[0.06em] text-[#6b6b6b]">
+                      Scan QRIS untuk membayar
+                    </span>
+                  </Show>
+                </div>
+
+              <div class="p-5 flex flex-col gap-4 text-[10px] uppercase tracking-[0.04em]">
+                <div>
+                  <div class="text-[#6b6b6b]">ACCOUNT NAME:</div>
+                  <div class="mt-0.5 font-semibold text-[#242424]">PEOPLE OPPOSING WOMEN ABUSE</div>
+                </div>
+                <div>
+                  <div class="text-[#6b6b6b]">BANK:</div>
+                  <div class="mt-0.5 font-semibold text-[#242424]">STANDARD BANK</div>
+                </div>
+                <div>
+                  <div class="text-[#6b6b6b]">ACCOUNT NUMBER:</div>
+                  <div class="mt-0.5 font-semibold text-[#242424]">10249864663</div>
+                </div>
+                <div>
+                  <div class="text-[#6b6b6b]">BRANCH:</div>
+                  <div class="mt-0.5 font-semibold text-[#242424]">JOHANNESBURG</div>
+                </div>
+              </div>
+              </div>
+            </Show>
           </div>
         </main>
       </Show>
@@ -782,10 +1014,20 @@ export function DonateCreatePage() {
         <Show when={step() < 4}>
           <div class="absolute bottom-[38px] right-[45px] z-30">
             <button
+              ref={nextBtnRef}
               type="button"
               disabled={step() === 1 && !hasDrawing()}
-              onClick={handleNextStep}
-              class="min-w-[137px] h-[46px] px-6 rounded-[56.25px] text-[13.1333px] font-semibold uppercase tracking-[0.08em] transition-all duration-200 whitespace-nowrap"
+              onClick={() => {
+                if (nextBtnRef) {
+                  gsap.fromTo(
+                    nextBtnRef,
+                    { scale: 0.88 },
+                    { scale: 1, duration: 0.32, ease: 'back.out(2.8)', overwrite: 'auto' },
+                  )
+                }
+                handleNextStep()
+              }}
+              class="min-w-[137px] h-[46px] px-6 rounded-[56.25px] text-[13.1333px] font-semibold uppercase tracking-[0.08em] transition-colors duration-200 whitespace-nowrap"
               classList={{
                 'bg-[#a133ff] hover:bg-[#b35efd] text-white cursor-pointer':
                   !(step() === 1 && !hasDrawing()),

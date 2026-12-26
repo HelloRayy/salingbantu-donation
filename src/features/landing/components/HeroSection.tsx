@@ -55,9 +55,9 @@ export function HeroSection(props: HeroSectionProps) {
       { y: '101%' },
       {
         y: '0%',
-        duration: 0.6,
-        stagger: 0.015,
-        ease: 'power3.out',
+        duration: 1,
+        stagger: 0.01,
+        ease: 'power4.inOut',
       },
     )
   })
