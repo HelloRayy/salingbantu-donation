@@ -1,3 +1,13 @@
-// Barrel export untuk fitur Landing / Publik (Milik Rayhan)
-// Ekspor komponen utama landing, form donasi, QRIS, dan preview dari sini.
-export {}
+export { Preloader } from './components/Preloader'
+export { LandingHeader } from './components/LandingHeader'
+export { HeroSection } from './components/HeroSection'
+export { FloatingDonateCta } from './components/FloatingDonateCta'
+export { IntroSnapGallery } from './components/IntroSnapGallery'
+export { CampaignTransparencySection } from './components/CampaignTransparencySection'
+export { OpenCampaignCard } from './components/OpenCampaignCard'
+export { OpenCampaignsSection } from './components/OpenCampaignsSection'
+export { DonationFlowModal } from './components/DonationFlowModal'
+export { DonateCreatePage } from './components/DonateCreatePage'
+export { MonumentalFooter } from './components/MonumentalFooter'
+export { CustomCursor } from './components/CustomCursor'
+export { useSmoothScroll } from './hooks/useSmoothScroll'
