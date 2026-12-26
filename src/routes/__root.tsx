@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import type { JSX } from 'solid-js'
+import { HydrationScript } from 'solid-js/web'
 import {
   HeadContent,
   Outlet,
@@ -20,7 +21,19 @@ export const Route = createRootRoute({
           'Platform penggalangan donasi uang berbasis kampanye dengan CMS fleksibel dan transparansi penyaluran dana.',
       },
     ],
-    links: [{ rel: 'stylesheet', href: appCss }],
+    links: [
+      { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
+      {
+        rel: 'preconnect',
+        href: 'https://fonts.gstatic.com',
+        crossOrigin: 'anonymous',
+      },
+      {
+        rel: 'stylesheet',
+        href: 'https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&display=swap',
+      },
+      { rel: 'stylesheet', href: appCss },
+    ],
   }),
   component: RootComponent,
 })
@@ -37,6 +50,7 @@ function RootDocument(props: { children: JSX.Element }) {
   return (
     <html lang="id">
       <head>
+        <HydrationScript />
         <HeadContent />
       </head>
       <body class="antialiased">

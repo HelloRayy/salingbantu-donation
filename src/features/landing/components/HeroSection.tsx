@@ -1,0 +1,157 @@
+import { For, createEffect, onCleanup, onMount } from 'solid-js'
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+
+gsap.registerPlugin(ScrollTrigger)
+
+export interface HeroSectionProps {
+  ready?: boolean
+}
+
+const TITLE_WORDS = ['CREATE', '+', 'DONATE']
+const SUBTITLE_WORDS = ['TO', 'FIGHT', 'THE', 'ABUSE', 'AGAINST', 'WOMEN']
+const DESCRIPTION_WORDS =
+  "A safe future for women won't happen by itself. We have to design it. Create and donate to our logo by contributing your own unique female symbol. Let's protect women by design, one symbol at a time. POWA supports women experiencing gender-based violence, providing them with essential services, legal support and safe shelter.".split(
+    ' ',
+  )
+
+export function HeroSection(props: HeroSectionProps) {
+  let sectionRef: HTMLElement | undefined
+  let bgRef: HTMLImageElement | undefined
+  let contentRef: HTMLDivElement | undefined
+  let hasAnimated = false
+
+  onMount(() => {
+    const ctx = gsap.context(() => {
+      if (bgRef && sectionRef) {
+        gsap.fromTo(
+          bgRef,
+          { scale: 1, yPercent: 0 },
+          {
+            scale: 1.08,
+            yPercent: 0,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: sectionRef,
+              start: 'top top',
+              end: 'bottom top',
+              scrub: true,
+            },
+          },
+        )
+      }
+    }, sectionRef)
+
+    onCleanup(() => ctx.revert())
+  })
+
+  createEffect(() => {
+    if (!props.ready || hasAnimated || !contentRef) return
+    hasAnimated = true
+
+    const words = contentRef.querySelectorAll('.powa-word')
+    gsap.fromTo(
+      words,
+      { y: '101%' },
+      {
+        y: '0%',
+        duration: 1,
+        stagger: 0.01,
+        ease: 'power4.inOut',
+      },
+    )
+  })
+
+  return (
+    <section
+      ref={sectionRef}
+      class="sticky top-0 z-0 h-[100svh] w-full overflow-hidden bg-black text-white flex flex-col justify-center items-center"
+    >
+      {/* Background photo */}
+      <img
+        ref={bgRef}
+        src="/assets/powa/hero.jpeg"
+        alt="decorative image"
+        class="absolute inset-0 h-full w-full object-cover object-center will-change-transform"
+      />
+
+      {/* Fade-in shadow overlay ready immediately when waterfall lands on hero */}
+      <div
+        aria-hidden="true"
+        class="absolute inset-0 pointer-events-none select-none opacity-100"
+      >
+        <div class="sb-stone-grain absolute inset-0 opacity-40 mix-blend-overlay" />
+        <div class="absolute inset-0 bg-black/45" />
+        <div
+          class="absolute bottom-0 left-0 right-0 h-[63%]"
+          style={{
+            background: 'linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.72) 100%)',
+          }}
+        />
+      </div>
+
+      {/* Exact Land_content geometry locked to 1520x848 target measurements */}
+      <div
+        ref={contentRef}
+        class="relative z-10 top-[max(2.5625rem,28.7px)] flex flex-col items-center justify-center text-center px-[max(1.5rem,16.8px)] gap-[12px] md:gap-[15px]"
+      >
+        {/* H1: exact 131.25px @ 1520w, Figtree 800 italic, line-height 80%, tracking -0.02em */}
+        <h1 class="font-extrabold italic uppercase whitespace-nowrap text-[max(3.375rem,37.8px)] md:text-[min(8.635vw,131.25px)] leading-[0.8] tracking-[-0.02em] text-white">
+          <For each={TITLE_WORDS}>
+            {(word, i) => (
+              <>
+                <span class="inline-block overflow-hidden align-top pr-[0.06em]">
+                  <span
+                    class="powa-word inline-block will-change-transform"
+                    style={{ transform: 'translate(0, 101%)' }}
+                  >
+                    {word}
+                  </span>
+                </span>
+                {i() < TITLE_WORDS.length - 1 ? ' ' : ''}
+              </>
+            )}
+          </For>
+        </h1>
+
+        {/* Subtitle: exact 62.82px @ 1520w, Figtree 800 italic, line-height 80%, tracking -0.02em */}
+        <span class="font-extrabold italic uppercase sm:whitespace-nowrap text-[max(2rem,22.4px)] md:text-[min(4.132vw,62.82px)] leading-[0.8] tracking-[-0.02em] text-white">
+          <For each={SUBTITLE_WORDS}>
+            {(word, i) => (
+              <>
+                <span class="inline-block overflow-hidden align-top pr-[0.06em]">
+                  <span
+                    class="powa-word inline-block will-change-transform"
+                    style={{ transform: 'translate(0, 101%)' }}
+                  >
+                    {word}
+                  </span>
+                </span>
+                {i() < SUBTITLE_WORDS.length - 1 ? ' ' : ''}
+              </>
+            )}
+          </For>
+        </span>
+
+        {/* Description: exact 525px wide, 15px, line-height 1.05, tracking -0.02em, #fff */}
+        <p class="mt-[12px] md:mt-[15px] max-w-[max(24.375rem,273px)] md:max-w-[525px] text-[13px] md:text-[15px] leading-[1.15] md:leading-[1.05] tracking-[-0.02em] font-normal text-white text-center">
+          <For each={DESCRIPTION_WORDS}>
+            {(word, i) => (
+              <>
+                <span class="inline-block overflow-hidden align-top">
+                  <span
+                    class="powa-word inline-block will-change-transform"
+                    style={{ transform: 'translate(0, 101%)' }}
+                  >
+                    {word}
+                  </span>
+                </span>
+                {i() < DESCRIPTION_WORDS.length - 1 ? ' ' : ''}
+              </>
+            )}
+          </For>
+        </p>
+      </div>
+    </section>
+  )
+}
