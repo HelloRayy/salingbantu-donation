@@ -165,8 +165,8 @@ export function BeatficCampaignShowcase(props: BeatficCampaignShowcaseProps) {
             {formatRupiahFull(totalRaised())}
           </h2>
 
-          <p class="sb-gf-reveal mt-3 text-[12px] sm:text-[14px] font-semibold uppercase tracking-[0.14em] text-[#111111]/70 tabular-nums">
-            TERKUMPUL SECARA REALTIME DARI {donorCount()} DONATUR TERVERIFIKASI
+          <p class="sb-gf-reveal mt-3 text-[13px] sm:text-[15px] font-medium tracking-[-0.01em] text-[#111111]/70 tabular-nums">
+            Terkumpul secara realtime dari {donorCount()} donatur terverifikasi
           </p>
 
           <p class="sb-gf-reveal mt-5 max-w-[540px] mx-auto text-[15px] sm:text-[16px] leading-[1.55] text-[#4a4d4c]">
