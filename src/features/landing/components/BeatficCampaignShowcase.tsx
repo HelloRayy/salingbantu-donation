@@ -1,200 +1,117 @@
-import { For, onCleanup, onMount } from 'solid-js'
+import { For, createSignal, onCleanup, onMount } from 'solid-js'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { ArrowUpRight } from 'lucide-solid'
 
 gsap.registerPlugin(ScrollTrigger)
 
-const MOSAIC_IMAGES = [
-  '/assets/powa/gallery-1.jpg',
-  '/assets/powa/gallery-2.jpg',
-  '/assets/powa/gallery-3.jpg',
-  '/assets/powa/gallery-4.jpg',
-  '/assets/powa/hero.jpeg',
-  '/assets/powa/gallery-5.jpg',
-  '/assets/powa/gallery-6.jpg',
-  '/assets/powa/gallery-7.jpg',
-  '/assets/powa/preloader-1.webp',
-]
-
 interface ImpactListItem {
   num: string
   title: string
   meta: string
-  image: string
 }
 
 const IMPACT_LIST: ImpactListItem[] = [
-  {
-    num: '01',
-    title: 'Indonesia ／ Nusantara',
-    meta: '184 Donatur · Rp 62.500.000',
-    image: '/assets/powa/gallery-1.jpg',
-  },
-  {
-    num: '02',
-    title: 'Japan ／ 日本',
-    meta: '68 Donatur · Rp 28.400.000',
-    image: '/assets/powa/gallery-4.jpg',
-  },
-  {
-    num: '03',
-    title: 'Singapore ／ 新加坡',
-    meta: '52 Donatur · Rp 21.800.000',
-    image: '/assets/powa/gallery-5.jpg',
-  },
-  {
-    num: '04',
-    title: 'Malaysia ／ Kuala Lumpur',
-    meta: '44 Donatur · Rp 15.200.000',
-    image: '/assets/powa/gallery-2.jpg',
-  },
-  {
-    num: '05',
-    title: 'South Korea ／ 대한민국',
-    meta: '36 Donatur · Rp 12.100.000',
-    image: '/assets/powa/gallery-3.jpg',
-  },
-  {
-    num: '06',
-    title: 'Australia ／ Sydney & Melbourne',
-    meta: '28 Donatur · Rp 8.500.000',
-    image: '/assets/powa/gallery-6.jpg',
-  },
+  { num: '01', title: 'Indonesia ／ Nusantara', meta: '184 Donatur · Rp 62.500.000' },
+  { num: '02', title: 'Japan ／ 日本', meta: '68 Donatur · Rp 28.400.000' },
+  { num: '03', title: 'Singapore ／ 新加坡', meta: '52 Donatur · Rp 21.800.000' },
+  { num: '04', title: 'Malaysia ／ Kuala Lumpur', meta: '44 Donatur · Rp 15.200.000' },
+  { num: '05', title: 'South Korea ／ 대한민국', meta: '36 Donatur · Rp 12.100.000' },
+  { num: '06', title: 'Australia ／ Sydney & Melbourne', meta: '28 Donatur · Rp 8.500.000' },
 ]
+
+const LIVE_FEED_SAMPLES = [
+  { name: 'Nadia Kusuma', amount: 500000, time: 'Baru saja' },
+  { name: 'Anonim', amount: 1000000, time: 'Baru saja' },
+  { name: 'Raka Pratama', amount: 250000, time: 'Baru saja' },
+  { name: 'Siti Rahmawati', amount: 350000, time: 'Baru saja' },
+  { name: 'Dimas Wijaya', amount: 150000, time: 'Baru saja' },
+]
+
+const GOAL_AMOUNT = 200_000_000
+
+function formatRupiah(amount: number): string {
+  return 'Rp ' + amount.toLocaleString('id-ID')
+}
+
+function formatJutaShort(amount: number): string {
+  const juta = (amount / 1_000_000).toFixed(1).replace('.', ',')
+  return `Rp ${juta} juta`
+}
 
 export interface BeatficCampaignShowcaseProps {
   onDonateClick?: () => void
 }
 
 /**
- * Section 3: Exact beatfic.jp 2-part architecture:
- * 1) 3x3 mosaic highlight grid with scroll-scrubbed editorial copy
- * 2) Numbered list (01..06) with floating GSAP mouse-follow image preview
+ * Section 3:
+ * 1) GoFundMe-inspired ultra-clean centered transparency statement + progress bar + realtime donor ticker
+ * 2) Numbered global solidarity list (01..06) with directional rolling curtain hover
  */
 export function BeatficCampaignShowcase(props: BeatficCampaignShowcaseProps) {
   let rootRef: HTMLElement | undefined
   let listRef: HTMLDivElement | undefined
 
+  const [totalRaised, setTotalRaised] = createSignal(148_500_000)
+  const [donorCount, setDonorCount] = createSignal(412)
+  const [latestDonor, setLatestDonor] = createSignal(LIVE_FEED_SAMPLES[0])
+  const [pulseHighlight, setPulseHighlight] = createSignal(false)
+
+  const progressPct = () =>
+    Math.min(100, Math.round((totalRaised() / GOAL_AMOUNT) * 100))
+
   onMount(() => {
     if (!rootRef || typeof window === 'undefined') return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
-    const isMobile = window.innerWidth <= 767
+    // Gentle realtime donor simulation ticker
+    let sampleIdx = 1
+    let flashTimer: number | undefined
+    const intervalId = window.setInterval(() => {
+      const next = LIVE_FEED_SAMPLES[sampleIdx % LIVE_FEED_SAMPLES.length]
+      sampleIdx += 1
+      setTotalRaised((prev) => prev + next.amount)
+      setDonorCount((prev) => prev + 1)
+      setLatestDonor(next)
+      setPulseHighlight(true)
+      window.clearTimeout(flashTimer)
+      flashTimer = window.setTimeout(() => setPulseHighlight(false), 1100)
+    }, 6500)
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const isTabletOrBelow = window.innerWidth <= 1024
 
     const ctx = gsap.context(() => {
-      // Single calm zoom-out: fullscreen (scale 1) -> 3x3 mosaic (scale 0.44) without conflicting column parallax
-      gsap.fromTo(
-        '.sb-project-all-inner',
-        { scale: 1 },
-        {
-          scale: isMobile ? 0.5 : 0.44,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: '.sb-mosaic-scene',
-            start: 'top top',
-            end: '85% bottom',
-            scrub: 0.4,
-            invalidateOnRefresh: true,
-          },
-        },
-      )
-
-      // Smooth brightness dim (0.85 -> 0.28) so foreground text stays effortless to read
-      if (!isMobile) {
-        gsap.fromTo(
-          '.sb-mosaic-img',
-          { filter: 'brightness(0.85)' },
-          {
-            filter: 'brightness(0.28)',
-            ease: 'none',
-            scrollTrigger: {
-              trigger: '.sb-mosaic-scene',
-              start: 'top top',
-              end: '85% bottom',
-              scrub: 0.4,
-              invalidateOnRefresh: true,
-            },
-          },
-        )
+      if (!reducedMotion && !isTabletOrBelow) {
+        gsap.set('.sb-member-wrapper', { y: 0 })
+      } else {
+        gsap.set('.sb-member-wrapper', { y: -128 })
       }
 
-      // Smooth 48vh upward scroll motion that parks cleanly in the upper-left (never overlaps bottom dock)
-      gsap.fromTo(
-        '.sb-mosaic-text',
-        { y: '48vh', opacity: 0.75 },
-        {
-          y: '0vh',
-          opacity: 1,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: '.sb-mosaic-scene',
-            start: 'top top',
-            end: '85% bottom',
-            scrub: 0.4,
-            invalidateOnRefresh: true,
-          },
-        },
-      )
-
-      // Bottom transparency bar appears smoothly and progress bar fills left -> right
-      gsap.fromTo(
-        '.sb-transparency-dock',
-        { opacity: 0, y: 16 },
-        {
-          opacity: 1,
-          y: 0,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: '.sb-mosaic-scene',
-            start: '45% bottom',
-            end: '75% bottom',
-            scrub: 0.4,
-            invalidateOnRefresh: true,
-          },
-        },
-      )
-
-      gsap.fromTo(
-        '.sb-transparency-fill',
-        { scaleX: 0 },
-        {
-          scaleX: 1,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: '.sb-mosaic-scene',
-            start: '50% bottom',
-            end: 'bottom 92%',
-            scrub: 0.4,
-            invalidateOnRefresh: true,
-          },
-        },
-      )
-
-      // Numbered list: clip-path reveal on mobile/tablet, initial -128px (2x64px) curtain position on desktop
-      if (isTabletOrBelow) {
+      if (!reducedMotion) {
         gsap.fromTo(
-          '.sb-list-row',
-          { clipPath: 'inset(100% 0 0 0)' },
+          '.sb-gf-reveal',
+          { y: 20, opacity: 0 },
           {
-            clipPath: 'inset(0% 0 0 0)',
-            duration: 0.55,
-            stagger: 0.06,
-            ease: 'power2.out',
+            y: 0,
+            opacity: 1,
+            duration: 0.7,
+            stagger: 0.08,
+            ease: 'power3.out',
             scrollTrigger: {
-              trigger: listRef,
-              start: 'top 82%',
+              trigger: '.sb-gf-statement',
+              start: 'top 78%',
               once: true,
             },
           },
         )
-      } else {
-        gsap.set('.sb-member-wrapper', { y: -128 })
       }
     }, rootRef)
 
-    onCleanup(() => ctx.revert())
+    onCleanup(() => {
+      window.clearInterval(intervalId)
+      window.clearTimeout(flashTimer)
+      ctx.revert()
+    })
   })
 
   const handleRowEnter = (e: MouseEvent) => {
@@ -227,98 +144,81 @@ export function BeatficCampaignShowcase(props: BeatficCampaignShowcaseProps) {
 
   return (
     <section ref={rootRef} id="kampanye-aktif" class="relative z-20 w-full">
-      {/* PART 1: Calm Sticky Full-Bleed -> 3x3 Mosaic Zoom-Out */}
-      <div class="sb-mosaic-scene relative w-full min-h-[175vh] bg-[#141414] text-white">
-        {/* Sticky 100vh background mosaic stage */}
-        <div class="sticky top-0 h-[100vh] w-full overflow-hidden flex items-center justify-center">
-          {/* 3-Column Mosaic Wrapper (each tile is 100vw x 100vh at scale 1, zooming out to scale 0.4) */}
-          <div
-            aria-hidden="true"
-            class="sb-project-all-inner flex flex-row flex-nowrap items-center justify-center gap-[12px] will-change-transform bg-[#525252]"
-          >
-            {/* Column 1 */}
-            <div class="sb-project-col-1 flex flex-col gap-[12px] shrink-0 w-[100vw] h-[calc(300vh+24px)] will-change-transform">
-              <For each={[MOSAIC_IMAGES[0], MOSAIC_IMAGES[3], MOSAIC_IMAGES[6]]}>
-                {(src) => (
-                  <div class="relative w-full h-[100vh] overflow-hidden bg-[#1b1b1b]">
-                    <img src={src} alt="" loading="lazy" class="sb-mosaic-img w-full h-full object-cover" />
-                  </div>
-                )}
-              </For>
-            </div>
-
-            {/* Column 2 (Center tile visible at scale 1) */}
-            <div class="sb-project-col-2 flex flex-col gap-[12px] shrink-0 w-[100vw] h-[calc(300vh+24px)] will-change-transform">
-              <For each={[MOSAIC_IMAGES[1], MOSAIC_IMAGES[4], MOSAIC_IMAGES[7]]}>
-                {(src) => (
-                  <div class="relative w-full h-[100vh] overflow-hidden bg-[#1b1b1b]">
-                    <img src={src} alt="" loading="lazy" class="sb-mosaic-img w-full h-full object-cover" />
-                  </div>
-                )}
-              </For>
-            </div>
-
-            {/* Column 3 */}
-            <div class="sb-project-col-3 flex flex-col gap-[12px] shrink-0 w-[100vw] h-[calc(300vh+24px)] will-change-transform">
-              <For each={[MOSAIC_IMAGES[2], MOSAIC_IMAGES[5], MOSAIC_IMAGES[8]]}>
-                {(src) => (
-                  <div class="relative w-full h-[100vh] overflow-hidden bg-[#1b1b1b]">
-                    <img src={src} alt="" loading="lazy" class="sb-mosaic-img w-full h-full object-cover" />
-                  </div>
-                )}
-              </For>
-            </div>
+      {/* PART 1: GoFundMe-Inspired Clean Centered Transparency Statement + Live Donation */}
+      <div class="sb-gf-statement relative w-full bg-white text-[#111111] py-24 sm:py-32 px-5 sm:px-8 border-t border-black/[0.06]">
+        <div class="max-w-[760px] mx-auto text-center">
+          <div class="sb-gf-reveal inline-flex items-center gap-2 rounded-[6px] bg-[#ccf85e] px-3 py-1.5 text-[12px] font-semibold tracking-[-0.01em] text-[#111111]">
+            <span>Tanpa Biaya Potongan · 100% Terbuka</span>
           </div>
 
-          {/* Foreground Headline + CTA anchored in upper-left zone (never overlaps bottom dock) */}
-          <div class="pointer-events-none absolute inset-x-0 top-24 sm:top-28 z-10 px-6 sm:px-10 lg:px-12">
-            <div class="sb-mosaic-text pointer-events-auto max-w-[90vw] sm:max-w-2xl will-change-transform">
-              <h2 class="font-bold text-[clamp(1.5rem,3.3vw,3rem)] leading-[1.02] tracking-[-0.02em] text-white">
-                Ini baru sebagian kecil dampak.
-                <br />
-                Jelajahi wilayah penyaluran
-                <br />
-                untuk melihat lebih banyak aksi.
-              </h2>
-              <button
-                type="button"
-                onClick={() => props.onDonateClick?.()}
-                class="mt-6 inline-flex items-center gap-2.5 px-5 py-2.5 rounded bg-white/80 hover:bg-white text-[#141414] text-xs font-semibold tracking-[0.04em] transition-colors cursor-pointer"
-              >
-                <span>Lihat Semua & Donasi</span>
-                <ArrowUpRight class="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
+          <h2 class="sb-gf-reveal mt-5 font-extrabold text-[clamp(2.15rem,5vw,3.5rem)] leading-[1.08] tracking-[-0.03em] text-[#111111] text-balance tabular-nums">
+            Lebih dari {formatJutaShort(totalRaised())}
+            <br />
+            terkumpul secara realtime.*
+          </h2>
 
-          {/* Bottom Transparency Dock (appears at bottom when mosaic is zoomed out, progress bar fills left -> right) */}
-          <div class="sb-transparency-dock pointer-events-none absolute inset-x-0 bottom-0 z-20 px-6 sm:px-10 lg:px-12 pb-24 sm:pb-24 pt-12 bg-gradient-to-t from-black/90 via-black/50 to-transparent will-change-transform">
-            <div class="max-w-[1440px] mx-auto tabular-nums">
-              <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-                <div>
-                  <p class="text-[13px] sm:text-[15px] font-bold uppercase tracking-[0.16em] text-[#d7aaff]">
-                    TRANSPARANSI DANA PUBLIK
-                  </p>
-                  <div class="mt-1 text-3xl sm:text-4xl font-extrabold uppercase tracking-[-0.02em] text-white">
-                    RP 148.500.000
-                  </div>
-                </div>
-                <div class="flex flex-wrap items-center gap-4 text-xs sm:text-sm font-semibold uppercase tracking-[0.08em] text-white/80">
-                  <span>TERSALURKAN <strong class="text-white">68%</strong> (RP 101,5 JT)</span>
-                  <span class="text-white/40">|</span>
-                  <span><strong class="text-white">412</strong> DONATUR TERKONFIRMASI</span>
-                </div>
+          <p class="sb-gf-reveal mt-4 max-w-[540px] mx-auto text-[15px] sm:text-[17px] leading-[1.55] text-[#4a4d4c]">
+            Mulai berdonasi dalam hitungan detik lewat QRIS dan pantau penyaluran dana
+            langsung di halaman ini.
+          </p>
+
+          {/* Clean GoFundMe Progress Meter */}
+          <div class="sb-gf-reveal mt-9 max-w-[520px] mx-auto text-left">
+            <div class="flex items-baseline justify-between gap-2 tabular-nums">
+              <div>
+                <span class="text-[22px] sm:text-[26px] font-bold tracking-[-0.025em] text-[#111111]">
+                  {formatRupiah(totalRaised())}
+                </span>
+                <span class="ml-1.5 text-[14px] text-[#767978]">dari Rp 200 jt</span>
               </div>
+              <span class="text-[13px] font-semibold text-[#045d36]">
+                {progressPct()}%
+              </span>
+            </div>
+
+            <div class="mt-2.5 h-[10px] w-full rounded-full bg-[#eceae6] overflow-hidden">
               <div
-                class="mt-4 h-[7px] w-full rounded-full bg-white/10 overflow-hidden"
-                style={{
-                  'background-image':
-                    'repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.24) 0px, rgba(255, 255, 255, 0.24) 2px, transparent 2px, transparent 7px)',
-                }}
-              >
-                <div class="sb-transparency-fill h-full w-[68%] rounded-full bg-[#a133ff] origin-left will-change-transform" />
-              </div>
+                class="h-full rounded-full bg-[#045d36] transition-all duration-500 ease-out"
+                style={{ width: `${progressPct()}%` }}
+              />
             </div>
+
+            <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[13px] text-[#767978] tabular-nums">
+              <span>
+                8 hari tersisa · <strong class="text-[#111111]">{donorCount()}</strong> donasi
+              </span>
+              <span>Tersalurkan 68% (Rp 101,5 jt)</span>
+            </div>
+          </div>
+
+          {/* Subtle Realtime Incoming Donation Pill */}
+          <div class="sb-gf-reveal mt-7 flex flex-col items-center gap-5">
+            <div
+              class={`inline-flex items-center gap-2.5 rounded-full border px-4 py-2 text-[13px] transition-colors duration-300 ${
+                pulseHighlight()
+                  ? 'bg-[#e9f6ef] border-[#045d36]/20 text-[#045d36]'
+                  : 'bg-[#f6f4f2] border-black/[0.07] text-[#242424]'
+              }`}
+            >
+              <span class="w-2 h-2 rounded-full bg-[#1fec81] shadow-[0_0_0_3px_rgba(31,236,129,0.25)] shrink-0" />
+              <span class="tabular-nums">
+                <strong class="font-semibold text-[#111111]">{latestDonor().name}</strong> baru
+                berdonasi{' '}
+                <strong class="font-semibold text-[#045d36]">
+                  {formatRupiah(latestDonor().amount)}
+                </strong>{' '}
+                · {latestDonor().time}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => props.onDonateClick?.()}
+              class="inline-flex items-center gap-2 rounded-full bg-[#111111] hover:bg-[#262626] active:scale-[0.97] text-white text-[14px] font-semibold px-7 py-3.5 transition-all duration-150 cursor-pointer"
+            >
+              <span>Donasi Sekarang</span>
+              <ArrowUpRight class="w-4 h-4" />
+            </button>
           </div>
         </div>
       </div>
