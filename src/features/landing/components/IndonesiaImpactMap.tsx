@@ -10,10 +10,10 @@ const locationToAngles = (lat: number, lng: number): [number, number] => [
   (lat * Math.PI) / 180,
 ]
 
-// Static camera locked dead-center onto Indonesia (116°E) and tilted up (-0.44 rad)
-// so Sumatra -> Kalimantan -> Papua sit cleanly in the visible upper Half-Earth dome.
-const [INDONESIA_PHI] = locationToAngles(-1.8, 116)
-const INDONESIA_THETA = -0.44
+// Static camera locked dead-center onto Indonesia (117°E)
+// Zoomed in (scale: 2.0) so Sumatra -> Kalimantan -> Papua fill ~78-80% of the viewport width
+const [INDONESIA_PHI] = locationToAngles(-2.0, 117)
+const INDONESIA_THETA = -0.28
 
 // Target hub: Kalimantan
 const KALIMANTAN_TARGET: [number, number] = [-1.4, 114.2]
@@ -122,15 +122,16 @@ export function IndonesiaImpactMap(_props: IndonesiaImpactMapProps) {
         theta: INDONESIA_THETA,
         dark: 0,
         diffuse: 0.45,
-        mapSamples: 22000,
-        mapBrightness: 1.25,
+        mapSamples: 40000,
+        mapBrightness: 1.3,
         baseColor: [1, 1, 1],
         markerColor: [4 / 255, 93 / 255, 54 / 255],
         glowColor: [0.97, 0.97, 0.96],
         arcColor: [4 / 255, 93 / 255, 54 / 255],
-        arcWidth: 0.28,
-        arcHeight: 0.16,
-        scale: 1.08,
+        arcWidth: 0.22,
+        arcHeight: 0.14,
+        scale: 2.0,
+        offset: [0, size * 0.52],
         opacity: 0.98,
         markers: INDONESIA_MARKERS,
         arcs: reducedMotion ? staticArcs : computeAnimatedArcs(0),
@@ -169,11 +170,11 @@ export function IndonesiaImpactMap(_props: IndonesiaImpactMapProps) {
 
   return (
     <div class="relative w-full bg-white overflow-hidden pt-2 sm:pt-4">
-      {/* Half-Earth Horizon Viewport (nearly fullwidth, crops lower half smoothly) */}
-      <div class="relative mx-auto w-full max-w-[1440px] h-[280px] sm:h-[420px] lg:h-[520px] overflow-hidden flex items-start justify-center">
+      {/* Half-Earth Horizon Viewport zoomed into Indonesia (~80% width) */}
+      <div class="relative mx-auto w-full max-w-[1440px] h-[320px] sm:h-[460px] lg:h-[560px] overflow-hidden flex items-start justify-center">
         <div
           ref={containerRef}
-          class="relative w-[94vw] max-w-[1160px] aspect-square shrink-0 -mt-2 sm:-mt-4"
+          class="relative w-full max-w-[1280px] aspect-square shrink-0"
         >
           <canvas
             ref={canvasRef}
