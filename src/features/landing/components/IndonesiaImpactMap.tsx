@@ -1,6 +1,6 @@
-import { createSignal, onCleanup, onMount } from 'solid-js'
+import { createEffect, createSignal, onCleanup, onMount } from 'solid-js'
 import createGlobe, { type Arc, type Globe, type Marker } from 'cobe'
-import { Minus, Plus, RotateCcw } from 'lucide-solid'
+import { Check, Copy, RotateCcw } from 'lucide-solid'
 
 export interface IndonesiaImpactMapProps {
   onDonateClick?: () => void
@@ -13,7 +13,6 @@ const locationToAngles = (lat: number, lng: number): [number, number] => [
 
 const [DEFAULT_PHI] = locationToAngles(-2.0, 117)
 const DEFAULT_THETA = 0.22
-const DEFAULT_SCALE = 1.55
 
 // Target hub: Kalimantan
 const KALIMANTAN_TARGET: [number, number] = [-1.4, 114.2]
@@ -41,13 +40,13 @@ const DONATION_STREAMS: DonationStream[] = [
 const INDONESIA_MARKERS: Marker[] = [
   {
     location: KALIMANTAN_TARGET,
-    size: 0.065,
+    size: 0.068,
     color: [31 / 255, 236 / 255, 129 / 255],
     id: 'kalimantan-hub',
   },
   ...DONATION_STREAMS.map((s) => ({
     location: s.from,
-    size: 0.026,
+    size: 0.028,
     color: [4 / 255, 93 / 255, 54 / 255] as [number, number, number],
     id: s.id,
   })),
@@ -71,68 +70,35 @@ function computeAnimatedArcs(elapsedSec: number): Arc[] {
   })
 }
 
-/**
- * Interactive Light-Mode 3D WebGL Globe (COBE v2).
- * Drag to rotate (phi/theta), zoom in/out with controls, and watch thin
- * cyberthreat-style donation arcs stream into Kalimantan.
- */
 export function IndonesiaImpactMap(_props: IndonesiaImpactMapProps) {
   let canvasRef: HTMLCanvasElement | undefined
   let containerRef: HTMLDivElement | undefined
-
-  const [phi, setPhi] = createSignal(DEFAULT_PHI)
-  const [theta, setTheta] = createSignal(DEFAULT_THETA)
-  const [scale, setScale] = createSignal(DEFAULT_SCALE)
-  const [dragging, setDragging] = createSignal(false)
-
   let globe: Globe | undefined
-  let dragStartX = 0
-  let dragStartY = 0
-  let startPhi = DEFAULT_PHI
-  let startTheta = DEFAULT_THETA
 
-  const applyCamera = (nextPhi: number, nextTheta: number, nextScale: number) => {
-    const clampedTheta = Math.max(-1.45, Math.min(1.45, nextTheta))
-    const clampedScale = Math.max(0.8, Math.min(3.2, Number(nextScale.toFixed(2))))
-    setPhi(nextPhi)
-    setTheta(clampedTheta)
-    setScale(clampedScale)
-    globe?.update({
-      phi: nextPhi,
-      theta: clampedTheta,
-      scale: clampedScale,
+  const [phi, setPhi] = createSignal(Number(DEFAULT_PHI.toFixed(3)))
+  const [theta, setTheta] = createSignal(DEFAULT_THETA)
+  const [scale, setScale] = createSignal(1.55)
+  const [offsetX, setOffsetX] = createSignal(0)
+  const [offsetY, setOffsetY] = createSignal(0)
+  const [arcWidth, setArcWidth] = createSignal(0.24)
+  const [arcHeight, setArcHeight] = createSignal(0.16)
+  const [copied, setCopied] = createSignal(false)
+
+  let dragging = false
+  let lastX = 0
+  let lastY = 0
+
+  createEffect(() => {
+    if (!globe) return
+    globe.update({
+      phi: phi(),
+      theta: theta(),
+      scale: scale(),
+      offset: [offsetX(), offsetY()],
+      arcWidth: arcWidth(),
+      arcHeight: arcHeight(),
     })
-  }
-
-  const handlePointerDown = (e: PointerEvent) => {
-    if (!canvasRef) return
-    setDragging(true)
-    dragStartX = e.clientX
-    dragStartY = e.clientY
-    startPhi = phi()
-    startTheta = theta()
-    canvasRef.setPointerCapture(e.pointerId)
-  }
-
-  const handlePointerMove = (e: PointerEvent) => {
-    if (!dragging()) return
-    const dx = e.clientX - dragStartX
-    const dy = e.clientY - dragStartY
-    const sensitivity = 0.0055 / Math.max(1, scale() * 0.7)
-    applyCamera(startPhi + dx * sensitivity, startTheta + dy * sensitivity, scale())
-  }
-
-  const handlePointerUp = (e: PointerEvent) => {
-    if (!dragging()) return
-    setDragging(false)
-    if (canvasRef?.hasPointerCapture(e.pointerId)) {
-      canvasRef.releasePointerCapture(e.pointerId)
-    }
-  }
-
-  const handleZoomIn = () => applyCamera(phi(), theta(), scale() + 0.25)
-  const handleZoomOut = () => applyCamera(phi(), theta(), scale() - 0.25)
-  const handleReset = () => applyCamera(DEFAULT_PHI, DEFAULT_THETA, DEFAULT_SCALE)
+  })
 
   onMount(() => {
     if (!canvasRef || !containerRef || typeof window === 'undefined') return
@@ -169,10 +135,10 @@ export function IndonesiaImpactMap(_props: IndonesiaImpactMapProps) {
         markerColor: [4 / 255, 93 / 255, 54 / 255],
         glowColor: [0.97, 0.97, 0.96],
         arcColor: [4 / 255, 93 / 255, 54 / 255],
-        arcWidth: 0.22,
-        arcHeight: 0.14,
+        arcWidth: arcWidth(),
+        arcHeight: arcHeight(),
         scale: scale(),
-        offset: [0, 0],
+        offset: [offsetX(), offsetY()],
         opacity: 0.98,
         markers: INDONESIA_MARKERS,
         arcs: reducedMotion ? staticArcs : computeAnimatedArcs(0),
@@ -186,9 +152,6 @@ export function IndonesiaImpactMap(_props: IndonesiaImpactMapProps) {
         const elapsedSec = (now - startTime) / 1000
         if (globe) {
           globe.update({
-            phi: phi(),
-            theta: theta(),
-            scale: scale(),
             arcs: computeAnimatedArcs(elapsedSec),
           })
         }
@@ -212,63 +175,218 @@ export function IndonesiaImpactMap(_props: IndonesiaImpactMapProps) {
     })
   })
 
+  const handlePointerDown = (e: PointerEvent) => {
+    dragging = true
+    lastX = e.clientX
+    lastY = e.clientY
+    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+  }
+
+  const handlePointerMove = (e: PointerEvent) => {
+    if (!dragging) return
+    const dx = e.clientX - lastX
+    const dy = e.clientY - lastY
+    lastX = e.clientX
+    lastY = e.clientY
+    setPhi((p) => Number((p + dx * 0.005).toFixed(3)))
+    setTheta((t) => Number(Math.max(-1.4, Math.min(1.4, t + dy * 0.005)).toFixed(3)))
+  }
+
+  const handlePointerUp = () => {
+    dragging = false
+  }
+
+  const handleCopyConfig = async () => {
+    const config = {
+      phi: phi(),
+      theta: theta(),
+      scale: scale(),
+      offset: [offsetX(), offsetY()],
+      arcWidth: arcWidth(),
+      arcHeight: arcHeight(),
+    }
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(config, null, 2))
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 2000)
+    } catch {
+      // Fallback
+    }
+  }
+
+  const handleReset = () => {
+    setPhi(Number(DEFAULT_PHI.toFixed(3)))
+    setTheta(DEFAULT_THETA)
+    setScale(1.55)
+    setOffsetX(0)
+    setOffsetY(0)
+    setArcWidth(0.24)
+    setArcHeight(0.16)
+  }
+
   return (
     <div class="relative w-full bg-white overflow-hidden pt-2 sm:pt-4">
+      {/* Half-Earth Horizon Viewport (Drag to Rotate + Calibration HUD) */}
       <div class="relative mx-auto w-full max-w-[1440px] h-[380px] sm:h-[500px] lg:h-[580px] overflow-hidden flex items-start justify-center">
-        {/* Minimalist Floating Zoom & Reset Controls */}
-        <div class="absolute right-5 sm:right-8 lg:right-12 top-4 z-20 flex items-center gap-1.5 rounded-full bg-white/90 backdrop-blur-md border border-black/[0.08] p-1 shadow-[0_6px_18px_rgba(17,17,17,0.06)]">
-          <span class="hidden sm:inline-block px-2.5 text-[11px] font-medium text-[#767978] tabular-nums">
-            Drag putar · {Math.round(scale() * 100)}%
-          </span>
-          <button
-            type="button"
-            onClick={handleZoomOut}
-            aria-label="Zoom out globe"
-            class="w-8 h-8 rounded-full bg-[#f6f4f2] hover:bg-[#eae7e2] active:scale-[0.94] text-[#111111] flex items-center justify-center transition-[transform,background-color] duration-150 cursor-pointer"
-          >
-            <Minus class="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={handleZoomIn}
-            aria-label="Zoom in globe"
-            class="w-8 h-8 rounded-full bg-[#f6f4f2] hover:bg-[#eae7e2] active:scale-[0.94] text-[#111111] flex items-center justify-center transition-[transform,background-color] duration-150 cursor-pointer"
-          >
-            <Plus class="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={handleReset}
-            aria-label="Reset posisi globe ke Indonesia"
-            title="Reset posisi Indonesia"
-            class="w-8 h-8 rounded-full bg-[#f6f4f2] hover:bg-[#eae7e2] active:scale-[0.94] text-[#111111] flex items-center justify-center transition-[transform,background-color] duration-150 cursor-pointer"
-          >
-            <RotateCcw class="w-3.5 h-3.5" />
-          </button>
-        </div>
-
         <div
           ref={containerRef}
-          class="relative w-full max-w-[1100px] aspect-square shrink-0 -mt-8 sm:-mt-14 lg:-mt-16"
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          class="relative w-full max-w-[1160px] aspect-square shrink-0 -mt-12 sm:-mt-20 lg:-mt-24 cursor-grab active:cursor-grabbing touch-none"
         >
           <canvas
             ref={canvasRef}
-            onPointerDown={handlePointerDown}
-            onPointerMove={handlePointerMove}
-            onPointerUp={handlePointerUp}
-            onPointerCancel={handlePointerUp}
-            aria-label="Globe 3D interaktif jaringan donasi menuju Kalimantan"
-            class={`w-full h-full block touch-none ${
-              dragging() ? 'cursor-grabbing' : 'cursor-grab'
-            }`}
+            aria-label="Half-Earth 3D Globe fokus Indonesia"
+            class="w-full h-full block"
           />
         </div>
 
         {/* Soft bottom horizon melt into pure white Section 4 */}
         <div
           aria-hidden="true"
-          class="pointer-events-none absolute inset-x-0 bottom-0 h-20 sm:h-28 bg-gradient-to-t from-white via-white/70 to-transparent"
+          class="pointer-events-none absolute inset-x-0 bottom-0 h-20 sm:h-28 bg-gradient-to-t from-white via-white/75 to-transparent"
         />
+
+        {/* Temporary Calibration Controls + Copy Button */}
+        <div class="absolute top-3 right-3 z-30 w-[250px] rounded-2xl border border-black/10 bg-white/95 backdrop-blur-md p-3.5 shadow-lg text-[11px] text-[#111111] space-y-2.5 tabular-nums">
+          <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-black/[0.08]">
+            <span class="font-bold text-[12px]">Kalibrasi Globe (Drag / Slider)</span>
+            <button
+              type="button"
+              onClick={handleReset}
+              title="Reset"
+              class="p-1 rounded-full hover:bg-black/5 cursor-pointer"
+            >
+              <RotateCcw class="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <label class="block">
+            <div class="flex justify-between text-[#4a4d4c]">
+              <span>phi (putar X)</span>
+              <span class="font-semibold text-[#111]">{phi()}</span>
+            </div>
+            <input
+              type="range"
+              min="-3.14"
+              max="6.28"
+              step="0.01"
+              value={phi()}
+              onInput={(e) => setPhi(Number(e.currentTarget.value))}
+              class="w-full accent-[#045d36]"
+            />
+          </label>
+
+          <label class="block">
+            <div class="flex justify-between text-[#4a4d4c]">
+              <span>theta (tilt Y)</span>
+              <span class="font-semibold text-[#111]">{theta()}</span>
+            </div>
+            <input
+              type="range"
+              min="-1.4"
+              max="1.4"
+              step="0.01"
+              value={theta()}
+              onInput={(e) => setTheta(Number(e.currentTarget.value))}
+              class="w-full accent-[#045d36]"
+            />
+          </label>
+
+          <label class="block">
+            <div class="flex justify-between text-[#4a4d4c]">
+              <span>scale (zoom)</span>
+              <span class="font-semibold text-[#111]">{scale()}</span>
+            </div>
+            <input
+              type="range"
+              min="0.8"
+              max="3.5"
+              step="0.05"
+              value={scale()}
+              onInput={(e) => setScale(Number(e.currentTarget.value))}
+              class="w-full accent-[#045d36]"
+            />
+          </label>
+
+          <label class="block">
+            <div class="flex justify-between text-[#4a4d4c]">
+              <span>offsetX / offsetY</span>
+              <span class="font-semibold text-[#111]">
+                {offsetX()} / {offsetY()}
+              </span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 mt-0.5">
+              <input
+                type="range"
+                min="-600"
+                max="600"
+                step="10"
+                value={offsetX()}
+                onInput={(e) => setOffsetX(Number(e.currentTarget.value))}
+                class="w-full accent-[#045d36]"
+              />
+              <input
+                type="range"
+                min="-600"
+                max="600"
+                step="10"
+                value={offsetY()}
+                onInput={(e) => setOffsetY(Number(e.currentTarget.value))}
+                class="w-full accent-[#045d36]"
+              />
+            </div>
+          </label>
+
+          <label class="block">
+            <div class="flex justify-between text-[#4a4d4c]">
+              <span>arcWidth / Height</span>
+              <span class="font-semibold text-[#111]">
+                {arcWidth()} / {arcHeight()}
+              </span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 mt-0.5">
+              <input
+                type="range"
+                min="0.08"
+                max="1.0"
+                step="0.02"
+                value={arcWidth()}
+                onInput={(e) => setArcWidth(Number(e.currentTarget.value))}
+                class="w-full accent-[#045d36]"
+              />
+              <input
+                type="range"
+                min="0.04"
+                max="0.5"
+                step="0.02"
+                value={arcHeight()}
+                onInput={(e) => setArcHeight(Number(e.currentTarget.value))}
+                class="w-full accent-[#045d36]"
+              />
+            </div>
+          </label>
+
+          <button
+            type="button"
+            onClick={() => void handleCopyConfig()}
+            class="w-full inline-flex items-center justify-center gap-1.5 rounded-full bg-[#111111] hover:bg-[#262626] active:scale-[0.97] text-white font-semibold py-2 px-3 transition-all cursor-pointer"
+          >
+            {copied() ? (
+              <>
+                <Check class="w-3.5 h-3.5 text-[#1fec81]" />
+                <span>Tersalin! Paste ke chat</span>
+              </>
+            ) : (
+              <>
+                <Copy class="w-3.5 h-3.5" />
+                <span>Copy Config Globe</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
     </div>
   )
