@@ -14,6 +14,9 @@ importers:
       '@supabase/supabase-js':
         specifier: ^2.121.0
         version: 2.121.0
+      '@svg-maps/indonesia':
+        specifier: ^2.0.0
+        version: 2.0.0
       '@tanstack/solid-router':
         specifier: ^1.171.1
         version: 1.171.1(solid-js@1.9.21)
@@ -469,6 +472,9 @@ packages:
     peerDependenciesMeta:
       '@opentelemetry/api':
         optional: true
+
+  '@svg-maps/indonesia@2.0.0':
+    resolution: {integrity: sha512-IjLF6F+gYds67HIkRIdxxKqhbKmjfoFDRSfVvot3mgjYIHxbkU/gKoJsfXNW5fZ28zlVEt7WdyGYV6wA0eE3kg==}
 
   '@swc/helpers@0.5.24':
     resolution: {integrity: sha512-6tcXo4kA8HgGO7AVmawB57RYi/piBPYVHVcO6dXjX+SZw8GoHmi262sp4v2Ha2kNP9Cx84qei27yT+fjS1lxgg==}
@@ -1955,6 +1961,8 @@ snapshots:
       '@supabase/postgrest-js': 2.121.0
       '@supabase/realtime-js': 2.121.0
       '@supabase/storage-js': 2.121.0
+
+  '@svg-maps/indonesia@2.0.0': {}
 
   '@swc/helpers@0.5.24': {}
 
