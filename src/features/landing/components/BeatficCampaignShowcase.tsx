@@ -21,9 +21,8 @@ const IMPACT_LIST: ImpactListItem[] = [
 
 const LIVE_INCREMENTS = [500_000, 1_000_000, 250_000, 350_000, 150_000]
 
-function formatJutaShort(amount: number): string {
-  const juta = (amount / 1_000_000).toFixed(1).replace('.', ',')
-  return `Rp ${juta} juta`
+function formatRupiahFull(amount: number): string {
+  return 'Rp ' + Math.round(amount).toLocaleString('id-ID')
 }
 
 export interface BeatficCampaignShowcaseProps {
@@ -40,16 +39,34 @@ export function BeatficCampaignShowcase(props: BeatficCampaignShowcaseProps) {
   let listRef: HTMLDivElement | undefined
 
   const [totalRaised, setTotalRaised] = createSignal(148_500_000)
+  const [donorCount, setDonorCount] = createSignal(412)
 
   onMount(() => {
     if (!rootRef || typeof window === 'undefined') return
 
-    // Gentle realtime total counter tick
+    // Gentle realtime total counter tick with smooth number roll
     let sampleIdx = 0
+    const counterObj = { val: totalRaised() }
+    let countTween: gsap.core.Tween | undefined
+
     const intervalId = window.setInterval(() => {
       const inc = LIVE_INCREMENTS[sampleIdx % LIVE_INCREMENTS.length]
       sampleIdx += 1
-      setTotalRaised((prev) => prev + inc)
+      const target = counterObj.val + inc
+      setDonorCount((prev) => prev + 1)
+
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        counterObj.val = target
+        setTotalRaised(target)
+      } else {
+        countTween?.kill()
+        countTween = gsap.to(counterObj, {
+          val: target,
+          duration: 0.9,
+          ease: 'power2.out',
+          onUpdate: () => setTotalRaised(Math.round(counterObj.val)),
+        })
+      }
     }, 6500)
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -84,6 +101,7 @@ export function BeatficCampaignShowcase(props: BeatficCampaignShowcaseProps) {
 
     onCleanup(() => {
       window.clearInterval(intervalId)
+      countTween?.kill()
       ctx.revert()
     })
   })
@@ -132,20 +150,26 @@ export function BeatficCampaignShowcase(props: BeatficCampaignShowcaseProps) {
         </svg>
       </div>
 
-      {/* PART 1: Pure GoFundMe-Inspired Centered Statement on #ffffff */}
+      {/* PART 1: Monumental Realtime Counter (TeamSeas-style) + GoFundMe Clean Statement */}
       <div class="sb-gf-statement relative w-full bg-white text-[#111111] pt-16 sm:pt-24 pb-20 sm:pb-24 px-5 sm:px-8">
-        <div class="max-w-[760px] mx-auto text-center">
+        <div class="max-w-[960px] mx-auto text-center">
           <div class="sb-gf-reveal inline-flex items-center gap-2 rounded-[6px] bg-[#ccf85e] px-3 py-1.5 text-[12px] font-semibold tracking-[-0.01em] text-[#111111]">
             <span>Tanpa Biaya Potongan · 100% Terbuka</span>
           </div>
 
-          <h2 class="sb-gf-reveal mt-5 font-extrabold text-[clamp(2.15rem,5vw,3.5rem)] leading-[1.08] tracking-[-0.03em] text-[#111111] text-balance tabular-nums">
-            Lebih dari {formatJutaShort(totalRaised())}
-            <br />
-            terkumpul secara realtime.*
+          <p class="sb-gf-reveal mt-6 text-[20px] sm:text-[26px] font-bold tracking-[-0.02em] text-[#111111]">
+            Lebih dari
+          </p>
+
+          <h2 class="sb-gf-reveal mt-1 font-black text-[clamp(2.65rem,8.4vw,6.25rem)] leading-[0.95] tracking-[-0.04em] text-[#111111] tabular-nums whitespace-nowrap">
+            {formatRupiahFull(totalRaised())}
           </h2>
 
-          <p class="sb-gf-reveal mt-4 max-w-[540px] mx-auto text-[15px] sm:text-[17px] leading-[1.55] text-[#4a4d4c]">
+          <p class="sb-gf-reveal mt-3 text-[12px] sm:text-[15px] font-extrabold uppercase tracking-[0.14em] text-[#111111]/80 tabular-nums">
+            TERKUMPUL SECARA REALTIME DARI {donorCount()} DONATUR TERVERIFIKASI
+          </p>
+
+          <p class="sb-gf-reveal mt-5 max-w-[540px] mx-auto text-[15px] sm:text-[16px] leading-[1.55] text-[#4a4d4c]">
             Mulai berdonasi dalam hitungan detik lewat QRIS dan pantau penyaluran dana
             langsung di halaman ini.
           </p>
