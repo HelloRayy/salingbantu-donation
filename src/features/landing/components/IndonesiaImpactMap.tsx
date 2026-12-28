@@ -152,6 +152,12 @@ export function IndonesiaImpactMap(_props: IndonesiaImpactMapProps) {
         const elapsedSec = (now - startTime) / 1000
         if (globe) {
           globe.update({
+            phi: phi(),
+            theta: theta(),
+            scale: scale(),
+            offset: [offsetX(), offsetY()],
+            arcWidth: arcWidth(),
+            arcHeight: arcHeight(),
             arcs: computeAnimatedArcs(elapsedSec),
           })
         }
@@ -159,6 +165,23 @@ export function IndonesiaImpactMap(_props: IndonesiaImpactMapProps) {
       }
       rafId = window.requestAnimationFrame(tick)
     }
+
+    const onWindowPointerMove = (e: PointerEvent) => {
+      if (!dragging) return
+      const dx = e.clientX - lastX
+      const dy = e.clientY - lastY
+      lastX = e.clientX
+      lastY = e.clientY
+      setPhi((p) => Number((p + dx * 0.006).toFixed(3)))
+      setTheta((t) => Number(Math.max(-1.4, Math.min(1.4, t + dy * 0.006)).toFixed(3)))
+    }
+
+    const onWindowPointerUp = () => {
+      dragging = false
+    }
+
+    window.addEventListener('pointermove', onWindowPointerMove)
+    window.addEventListener('pointerup', onWindowPointerUp)
 
     let resizeTimer: number | undefined
     const ro = new ResizeObserver(() => {
@@ -170,30 +193,18 @@ export function IndonesiaImpactMap(_props: IndonesiaImpactMapProps) {
     onCleanup(() => {
       window.cancelAnimationFrame(rafId)
       window.clearTimeout(resizeTimer)
+      window.removeEventListener('pointermove', onWindowPointerMove)
+      window.removeEventListener('pointerup', onWindowPointerUp)
       ro.disconnect()
       globe?.destroy()
     })
   })
 
   const handlePointerDown = (e: PointerEvent) => {
+    e.preventDefault()
     dragging = true
     lastX = e.clientX
     lastY = e.clientY
-    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
-  }
-
-  const handlePointerMove = (e: PointerEvent) => {
-    if (!dragging) return
-    const dx = e.clientX - lastX
-    const dy = e.clientY - lastY
-    lastX = e.clientX
-    lastY = e.clientY
-    setPhi((p) => Number((p + dx * 0.005).toFixed(3)))
-    setTheta((t) => Number(Math.max(-1.4, Math.min(1.4, t + dy * 0.005)).toFixed(3)))
-  }
-
-  const handlePointerUp = () => {
-    dragging = false
   }
 
   const handleCopyConfig = async () => {
@@ -230,11 +241,7 @@ export function IndonesiaImpactMap(_props: IndonesiaImpactMapProps) {
       <div class="relative mx-auto w-full max-w-[1440px] h-[380px] sm:h-[500px] lg:h-[580px] overflow-hidden flex items-start justify-center">
         <div
           ref={containerRef}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerCancel={handlePointerUp}
-          class="relative w-full max-w-[1160px] aspect-square shrink-0 -mt-12 sm:-mt-20 lg:-mt-24 cursor-grab active:cursor-grabbing touch-none"
+          class="relative w-full max-w-[1160px] aspect-square shrink-0 -mt-12 sm:-mt-20 lg:-mt-24"
         >
           <canvas
             ref={canvasRef}
@@ -242,6 +249,12 @@ export function IndonesiaImpactMap(_props: IndonesiaImpactMapProps) {
             class="w-full h-full block"
           />
         </div>
+
+        {/* Dedicated full-area drag overlay (under z-30 HUD) so cobe's wrapper never blocks pointer events */}
+        <div
+          onPointerDown={handlePointerDown}
+          class="absolute inset-0 z-20 cursor-grab active:cursor-grabbing touch-none select-none"
+        />
 
         {/* Soft bottom horizon melt into pure white Section 4 */}
         <div
