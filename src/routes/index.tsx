@@ -9,6 +9,7 @@ import {
   LandingHeader,
   MonumentalFooter,
   Preloader,
+  WhyCashSection,
   useSmoothScroll,
 } from '~/features/landing'
 
@@ -35,6 +36,7 @@ function LandingPage() {
       <HeroSection ready={preloaderDone()} />
       <IntroSnapGallery />
       <BeatficCampaignShowcase onDonateClick={goToDonate} />
+      <WhyCashSection />
       <MonumentalFooter onDonateClick={goToDonate} />
     </div>
   )
