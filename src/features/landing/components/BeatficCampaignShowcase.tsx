@@ -166,7 +166,7 @@ export function BeatficCampaignShowcase(props: BeatficCampaignShowcaseProps) {
           </h2>
 
           <p class="sb-gf-reveal mt-3 text-[15px] sm:text-[17px] font-medium tracking-[-0.01em] text-[#4a4d4c] tabular-nums">
-            {donorCount()} donatur
+            Terkumpul dari {donorCount()} donatur
           </p>
 
           <p class="sb-gf-reveal mt-4 max-w-[460px] mx-auto text-[14px] sm:text-[15px] leading-[1.6] text-[#6b6f6e] text-balance">
