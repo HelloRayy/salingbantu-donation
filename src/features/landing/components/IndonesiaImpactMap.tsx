@@ -10,29 +10,82 @@ const locationToAngles = (lat: number, lng: number): [number, number] => [
   (lat * Math.PI) / 180,
 ]
 
-// Static camera locked straight onto Indonesia (118°E, tilted so Nusantara sits clearly in the upper half-earth dome)
-const [INDONESIA_PHI] = locationToAngles(-2.5, 118)
-const INDONESIA_THETA = -0.22
+// Static camera locked straight onto Indonesia (115°E centered on Kalimantan & Nusantara)
+const [INDONESIA_PHI] = locationToAngles(-1.8, 115)
+const INDONESIA_THETA = -0.2
+
+// Target hub: Kalimantan
+const KALIMANTAN_TARGET: [number, number] = [-1.4, 114.2]
+
+interface DonationStream {
+  id: string
+  from: [number, number]
+  speed: number
+  phase: number
+  color: [number, number, number]
+}
+
+const DONATION_STREAMS: DonationStream[] = [
+  // Aceh & Sumatra Utara -> Kalimantan
+  { id: 'sumut', from: [3.59, 98.67], speed: 0.42, phase: 0.0, color: [4 / 255, 93 / 255, 54 / 255] },
+  // Sumatra Barat -> Kalimantan
+  { id: 'sumbar', from: [-0.95, 100.35], speed: 0.48, phase: 0.35, color: [31 / 255, 236 / 255, 129 / 255] },
+  // Jakarta / Jawa Barat -> Kalimantan
+  { id: 'jakarta', from: [-6.2, 106.85], speed: 0.55, phase: 0.15, color: [4 / 255, 93 / 255, 54 / 255] },
+  // Jawa Timur (Surabaya) -> Kalimantan
+  { id: 'surabaya', from: [-7.25, 112.75], speed: 0.52, phase: 0.62, color: [31 / 255, 236 / 255, 129 / 255] },
+  // Bali & Nusa Tenggara -> Kalimantan
+  { id: 'bali', from: [-8.65, 115.22], speed: 0.46, phase: 0.82, color: [4 / 255, 93 / 255, 54 / 255] },
+  // Sulawesi Selatan (Makassar) -> Kalimantan
+  { id: 'makassar', from: [-5.14, 119.43], speed: 0.5, phase: 0.48, color: [31 / 255, 236 / 255, 129 / 255] },
+  // Sulawesi Utara (Manado) -> Kalimantan
+  { id: 'manado', from: [1.47, 124.84], speed: 0.44, phase: 0.25, color: [4 / 255, 93 / 255, 54 / 255] },
+  // Maluku (Ambon) -> Kalimantan
+  { id: 'maluku', from: [-3.69, 128.18], speed: 0.38, phase: 0.72, color: [31 / 255, 236 / 255, 129 / 255] },
+  // Papua (Jayapura) -> Kalimantan
+  { id: 'papua', from: [-2.53, 140.71], speed: 0.35, phase: 0.55, color: [4 / 255, 93 / 255, 54 / 255] },
+]
 
 const INDONESIA_MARKERS: Marker[] = [
-  { location: [-0.95, 100.35], size: 0.085, id: 'sumatra' },
-  { location: [-6.95, 110.42], size: 0.075, id: 'jawa' },
-  { location: [-2.21, 113.92], size: 0.065, id: 'kalimantan' },
-  { location: [-5.14, 119.43], size: 0.06, id: 'sulawesi' },
-  { location: [-8.65, 115.22], size: 0.055, id: 'bali-nusra' },
-  { location: [-2.53, 140.71], size: 0.06, id: 'papua' },
+  // Destination hub: Kalimantan (larger glowing emerald marker)
+  {
+    location: KALIMANTAN_TARGET,
+    size: 0.115,
+    color: [31 / 255, 236 / 255, 129 / 255],
+    id: 'kalimantan-hub',
+  },
+  // Origin markers across Indonesia
+  ...DONATION_STREAMS.map((s) => ({
+    location: s.from,
+    size: 0.048,
+    color: [4 / 255, 93 / 255, 54 / 255] as [number, number, number],
+    id: s.id,
+  })),
 ]
 
-const INDONESIA_ARCS: Arc[] = [
-  { from: [-6.95, 110.42], to: [-0.95, 100.35] },
-  { from: [-6.95, 110.42], to: [-2.21, 113.92] },
-  { from: [-6.95, 110.42], to: [-5.14, 119.43] },
-  { from: [-5.14, 119.43], to: [-2.53, 140.71] },
-]
+function computeAnimatedArcs(elapsedSec: number): Arc[] {
+  const beamLength = 0.42
+  return DONATION_STREAMS.map((s) => {
+    // Cycle 0..1.45 so each beam shoots in, arrives at Kalimantan, then pauses briefly
+    const cycle = (elapsedSec * s.speed + s.phase) % 1.45
+    const head = Math.min(1, cycle)
+    const tail = Math.max(0, cycle - beamLength)
+    const visible = tail < 1 && head > 0.01
+
+    return {
+      id: s.id,
+      from: s.from,
+      to: KALIMANTAN_TARGET,
+      color: s.color,
+      progress: visible ? ([tail, head] as [number, number]) : ([0, 0] as [number, number]),
+    }
+  })
+}
 
 /**
  * Magic UI-style minimalist light-mode Half-Earth WebGL Globe (COBE v2).
- * Nearly fullwidth, static (non-rotating), locked squarely on Indonesia.
+ * Static camera locked on Indonesia with live cyberthreat-style donation arcs
+ * streaming from islands across Indonesia straight into Kalimantan.
  */
 export function IndonesiaImpactMap(_props: IndonesiaImpactMapProps) {
   let canvasRef: HTMLCanvasElement | undefined
@@ -42,6 +95,17 @@ export function IndonesiaImpactMap(_props: IndonesiaImpactMapProps) {
     if (!canvasRef || !containerRef || typeof window === 'undefined') return
 
     let globe: Globe | undefined
+    let rafId = 0
+    const startTime = performance.now()
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    const staticArcs: Arc[] = DONATION_STREAMS.map((s) => ({
+      id: s.id,
+      from: s.from,
+      to: KALIMANTAN_TARGET,
+      color: s.color,
+      progress: 1,
+    }))
 
     const mountGlobe = () => {
       if (!canvasRef || !containerRef) return
@@ -62,17 +126,30 @@ export function IndonesiaImpactMap(_props: IndonesiaImpactMapProps) {
         baseColor: [1, 1, 1],
         markerColor: [4 / 255, 93 / 255, 54 / 255],
         glowColor: [0.97, 0.97, 0.96],
-        arcColor: [31 / 255, 236 / 255, 129 / 255],
-        arcWidth: 0.55,
-        arcHeight: 0.22,
-        scale: 1.05,
-        opacity: 0.96,
+        arcColor: [4 / 255, 93 / 255, 54 / 255],
+        arcWidth: 0.85,
+        arcHeight: 0.28,
+        scale: 1.08,
+        opacity: 0.98,
         markers: INDONESIA_MARKERS,
-        arcs: INDONESIA_ARCS,
+        arcs: reducedMotion ? staticArcs : computeAnimatedArcs(0),
       })
     }
 
     mountGlobe()
+
+    if (!reducedMotion) {
+      const tick = (now: number) => {
+        const elapsedSec = (now - startTime) / 1000
+        if (globe) {
+          globe.update({
+            arcs: computeAnimatedArcs(elapsedSec),
+          })
+        }
+        rafId = window.requestAnimationFrame(tick)
+      }
+      rafId = window.requestAnimationFrame(tick)
+    }
 
     let resizeTimer: number | undefined
     const ro = new ResizeObserver(() => {
@@ -82,6 +159,7 @@ export function IndonesiaImpactMap(_props: IndonesiaImpactMapProps) {
     ro.observe(containerRef)
 
     onCleanup(() => {
+      window.cancelAnimationFrame(rafId)
       window.clearTimeout(resizeTimer)
       ro.disconnect()
       globe?.destroy()
@@ -98,7 +176,7 @@ export function IndonesiaImpactMap(_props: IndonesiaImpactMapProps) {
         >
           <canvas
             ref={canvasRef}
-            aria-label="Half-Earth 3D Globe fokus Indonesia"
+            aria-label="Half-Earth 3D Globe jaringan donasi menuju Kalimantan"
             class="w-full h-full block"
           />
         </div>
