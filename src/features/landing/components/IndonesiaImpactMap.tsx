@@ -1,6 +1,6 @@
 import { For, createMemo, createSignal } from 'solid-js'
 import indonesiaMap from '@svg-maps/indonesia'
-import { ArrowUpRight, MapPin } from 'lucide-solid'
+import { ArrowUpRight } from 'lucide-solid'
 
 export type IslandRegionId =
   | 'sumatra'
@@ -140,6 +140,11 @@ export interface IndonesiaImpactMapProps {
   onDonateClick?: () => void
 }
 
+/**
+ * Light-mode minimalist globe stage focused on Indonesia.
+ * Surrounding neighboring landmasses appear muted light grey while Indonesian islands
+ * respond cleanly to hover/click with deep emerald (#045d36) and live pin markers.
+ */
 export function IndonesiaImpactMap(props: IndonesiaImpactMapProps) {
   const [selectedId, setSelectedId] = createSignal<IslandRegionId>('sumatra')
   const [hoveredId, setHoveredId] = createSignal<IslandRegionId | null>(null)
@@ -165,128 +170,175 @@ export function IndonesiaImpactMap(props: IndonesiaImpactMapProps) {
           </div>
           <div class="lg:col-span-5 lg:text-right">
             <p class="text-[13.5px] sm:text-[14.5px] leading-[1.58] text-[#4a4d4c] max-w-md lg:ml-auto">
-              Arahkan kursor atau klik pulau mana saja pada peta untuk melihat sebaran donatur dan penyaluran terverifikasi.
+              Arahkan kursor atau klik pulau di Indonesia untuk melihat sebaran donatur dan penyaluran terverifikasi.
             </p>
           </div>
         </div>
 
-        {/* Interactive Radar Map Stage */}
+        {/* Light-Mode Minimalist Globe Stage */}
         <div
-          class="relative w-full rounded-[22px] overflow-hidden border border-black/[0.08] bg-[#0e1411] p-4 sm:p-7 lg:p-9"
+          class="relative w-full rounded-[24px] overflow-hidden border border-black/[0.07] bg-[#f7f6f4] p-4 sm:p-7 lg:p-9"
           style={{
             background:
-              'radial-gradient(50% 60% at 22% 35%, rgba(31, 236, 129, 0.10) 0%, rgba(14, 20, 17, 0) 70%), radial-gradient(45% 55% at 78% 65%, rgba(4, 93, 54, 0.16) 0%, rgba(14, 20, 17, 0) 72%), #0e1411',
+              'radial-gradient(62% 85% at 52% 48%, #ffffff 0%, #f6f5f2 62%, #eeece8 100%)',
           }}
           onMouseLeave={() => {
             setHoveredId(null)
             setHoveredProvince(null)
           }}
         >
-          {/* Subtle Dot-Grid Matrix */}
-          <div
-            aria-hidden="true"
-            class="pointer-events-none absolute inset-0 opacity-[0.22]"
-            style={{
-              'background-image':
-                'radial-gradient(rgba(255, 255, 255, 0.28) 1px, transparent 1px)',
-              'background-size': '18px 18px',
-            }}
-          />
-
-          {/* Top Live Legend */}
-          <div class="relative z-10 flex flex-wrap items-center justify-between gap-3 mb-4">
-            <div class="inline-flex items-center gap-2 rounded-full bg-white/[0.06] border border-white/[0.09] px-3 py-1.5 text-[11.5px] font-medium text-white/85">
-              <span class="w-2 h-2 rounded-full bg-[#1fec81] shadow-[0_0_0_3px_rgba(31,236,129,0.28)]" />
+          {/* Top Minimal Pill Indicator */}
+          <div class="relative z-10 flex flex-wrap items-center justify-between gap-3 mb-2">
+            <div class="inline-flex items-center gap-2 rounded-full bg-white border border-black/[0.07] px-3.5 py-1.5 text-[12px] font-medium text-[#111111]">
+              <span class="w-2 h-2 rounded-full bg-[#1fec81] shadow-[0_0_0_3px_rgba(31,236,129,0.22)]" />
               <span>
                 {hoveredProvince()
-                  ? `Menyorot: ${hoveredProvince()} (${activeRegion().name})`
-                  : `Wilayah Aktif: ${activeRegion().name}`}
+                  ? `${hoveredProvince()} · ${activeRegion().name}`
+                  : `Fokus Wilayah: ${activeRegion().name}`}
               </span>
             </div>
-            <span class="text-[11px] font-medium uppercase tracking-[0.12em] text-white/45">
+            <span class="text-[11px] font-medium uppercase tracking-[0.12em] text-[#767978]">
               Hover atau klik pulau
             </span>
           </div>
 
-          {/* SVG Map of Indonesia */}
-          <div class="relative z-10 w-full aspect-[793/300] max-h-[440px] flex items-center justify-center">
+          {/* Minimalist Globe SVG (Extended viewBox for spherical horizon + muted neighbor silhouettes) */}
+          <div class="relative z-10 w-full aspect-[960/420] max-h-[480px] flex items-center justify-center">
             <svg
-              viewBox={MAP_DATA.viewBox}
+              viewBox="-90 -60 973 435"
               role="img"
-              aria-label="Peta interaktif sebaran donasi Indonesia"
-              class="w-full h-full select-none overflow-visible"
+              aria-label="Globe minimalis fokus peta Indonesia"
+              class="w-full h-full select-none"
             >
-              {/* Province Paths grouped by Island Region */}
-              <g>
-                <For each={MAP_DATA.locations}>
-                  {(loc) => {
-                    const regionId = PROVINCE_TO_REGION[loc.id] ?? 'jawa'
-                    const isActive = () => activeId() === regionId
-                    return (
-                      <path
-                        d={loc.path}
-                        fill={isActive() ? '#045d36' : '#1e2723'}
-                        stroke={isActive() ? '#1fec81' : '#313d37'}
-                        stroke-width={isActive() ? '1.1' : '0.6'}
-                        class="cursor-pointer transition-[fill,stroke] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"
-                        onMouseEnter={() => {
-                          setHoveredId(regionId)
-                          setHoveredProvince(loc.name)
-                        }}
-                        onClick={() => setSelectedId(regionId)}
-                      />
-                    )
-                  }}
-                </For>
-              </g>
+              <defs>
+                {/* Spherical globe clip + subtle atmospheric sheen */}
+                <clipPath id="sb-globe-clip">
+                  <circle cx="396" cy="175" r="460" />
+                </clipPath>
+                <radialGradient id="sb-globe-sphere" cx="46%" cy="38%" r="58%">
+                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95" />
+                  <stop offset="72%" stop-color="#f5f4f0" stop-opacity="0.7" />
+                  <stop offset="100%" stop-color="#e8e6e0" stop-opacity="0.95" />
+                </radialGradient>
+              </defs>
 
-              {/* Glowing Radar Pins per Island */}
-              <g>
-                <For each={ISLAND_REGIONS}>
-                  {(region) => {
-                    const isActive = () => activeId() === region.id
-                    return (
-                      <g
-                        transform={`translate(${region.pin.x}, ${region.pin.y})`}
-                        class="cursor-pointer"
-                        onMouseEnter={() => {
-                          setHoveredId(region.id)
-                          setHoveredProvince(null)
-                        }}
-                        onClick={() => setSelectedId(region.id)}
-                      >
-                        {/* Outer radar ring */}
-                        <circle
-                          r={isActive() ? '15' : '9'}
-                          fill={isActive() ? 'rgba(31, 236, 129, 0.16)' : 'rgba(31, 236, 129, 0.06)'}
-                          stroke={isActive() ? '#1fec81' : 'rgba(31, 236, 129, 0.45)'}
-                          stroke-width={isActive() ? '1.4' : '0.9'}
-                          class="transition-all duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"
+              {/* Globe Sphere Backdrop */}
+              <circle
+                cx="396"
+                cy="175"
+                r="460"
+                fill="url(#sb-globe-sphere)"
+                stroke="rgba(17,17,17,0.06)"
+                stroke-width="1"
+              />
+
+              <g clip-path="url(#sb-globe-clip)">
+                {/* Minimalist Curved Globe Graticule (Latitude & Longitude Hairlines) */}
+                <g fill="none" stroke="rgba(17,17,17,0.055)" stroke-width="0.9">
+                  {/* Equator (0 deg) subtle dashed */}
+                  <path d="M -90 156 Q 396 142 883 156" stroke-dasharray="4 5" stroke="rgba(4,93,54,0.16)" />
+                  {/* Curved parallels */}
+                  <path d="M -90 65 Q 396 36 883 65" />
+                  <path d="M -90 250 Q 396 268 883 250" />
+                  <path d="M -90 338 Q 396 368 883 338" />
+                  {/* Curved meridians */}
+                  <path d="M 60 -60 Q 10 175 60 390" />
+                  <path d="M 225 -60 Q 195 175 225 390" />
+                  <path d="M 396 -60 L 396 390" />
+                  <path d="M 568 -60 Q 598 175 568 390" />
+                  <path d="M 732 -60 Q 782 175 732 390" />
+                </g>
+
+                {/* Muted Grey Neighboring Landmasses (Non-Indonesia: Malay Peninsula, Sabah/Sarawak, Philippines, PNG, N. Australia) */}
+                <g fill="#e5e5e2" stroke="#ffffff" stroke-width="0.8" opacity="0.92">
+                  {/* Malay Peninsula & Southern Thailand */}
+                  <path d="M 118 -38 L 154 -38 L 166 12 L 182 54 L 194 94 L 188 122 L 172 128 L 155 104 L 142 66 L 128 24 Z" />
+                  {/* Sabah & Sarawak (North Borneo) */}
+                  <path d="M 284 114 L 315 104 L 352 72 L 386 48 L 414 58 L 408 82 L 380 94 L 348 112 L 308 126 Z" />
+                  {/* Southern Philippines (Mindanao & Palawan hint) */}
+                  <path d="M 454 -24 L 494 -12 L 516 24 L 496 58 L 462 52 L 444 22 Z" />
+                  <path d="M 412 8 L 434 -18 L 442 -10 L 420 18 Z" />
+                  {/* Papua New Guinea (East of Papua) */}
+                  <path d="M 738 172 L 792 178 L 844 206 L 872 246 L 836 254 L 788 238 L 742 240 Z" />
+                  {/* Northern Australia (Top End & Cape York) */}
+                  <path d="M 398 372 Q 468 336 532 342 L 574 328 L 614 352 L 664 348 L 716 322 L 774 366 L 774 420 L 398 420 Z" />
+                </g>
+
+                {/* Indonesia Vector Provinces (Hero Focus) */}
+                <g>
+                  <For each={MAP_DATA.locations}>
+                    {(loc) => {
+                      const regionId = PROVINCE_TO_REGION[loc.id] ?? 'jawa'
+                      const isActive = () => activeId() === regionId
+                      return (
+                        <path
+                          d={loc.path}
+                          fill={isActive() ? '#045d36' : '#c6ceca'}
+                          stroke={isActive() ? '#ffffff' : '#f7f6f4'}
+                          stroke-width={isActive() ? '1.05' : '0.65'}
+                          class="cursor-pointer transition-[fill,stroke] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"
+                          onMouseEnter={() => {
+                            setHoveredId(regionId)
+                            setHoveredProvince(loc.name)
+                          }}
+                          onClick={() => setSelectedId(regionId)}
                         />
-                        {/* Inner bright core */}
-                        <circle
-                          r={isActive() ? '5.2' : '3.6'}
-                          fill={isActive() ? '#1fec81' : '#ffffff'}
-                          class="transition-all duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"
-                        />
-                        {/* Subtle center dot when active */}
-                        {isActive() && <circle r="2" fill="#0e1411" />}
-                      </g>
-                    )
-                  }}
-                </For>
+                      )
+                    }}
+                  </For>
+                </g>
+
+                {/* Minimalist Radar Pins per Indonesian Island */}
+                <g>
+                  <For each={ISLAND_REGIONS}>
+                    {(region) => {
+                      const isActive = () => activeId() === region.id
+                      return (
+                        <g
+                          transform={`translate(${region.pin.x}, ${region.pin.y})`}
+                          class="cursor-pointer"
+                          onMouseEnter={() => {
+                            setHoveredId(region.id)
+                            setHoveredProvince(null)
+                          }}
+                          onClick={() => setSelectedId(region.id)}
+                        >
+                          <circle
+                            r={isActive() ? '14' : '8'}
+                            fill={
+                              isActive()
+                                ? 'rgba(31, 236, 129, 0.24)'
+                                : 'rgba(4, 93, 54, 0.10)'
+                            }
+                            stroke={isActive() ? '#045d36' : 'rgba(4, 93, 54, 0.35)'}
+                            stroke-width={isActive() ? '1.3' : '0.8'}
+                            class="transition-all duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"
+                          />
+                          <circle
+                            r={isActive() ? '5' : '3.4'}
+                            fill={isActive() ? '#1fec81' : '#045d36'}
+                            stroke="#ffffff"
+                            stroke-width="1.4"
+                            class="transition-all duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"
+                          />
+                        </g>
+                      )
+                    }}
+                  </For>
+                </g>
               </g>
             </svg>
           </div>
 
-          {/* Floating / Anchored Region Detail Card */}
-          <div class="relative z-20 mt-5 lg:mt-0 lg:absolute lg:left-7 lg:bottom-7 lg:w-[360px] rounded-[18px] bg-white text-[#111111] border border-black/[0.08] p-5 shadow-[0_14px_34px_rgba(0,0,0,0.28)] transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]">
+          {/* Minimalist Floating Region Card (Light Style) */}
+          <div class="relative z-20 mt-4 lg:mt-0 lg:absolute lg:left-7 lg:bottom-7 lg:w-[344px] rounded-[18px] bg-white/95 backdrop-blur-md text-[#111111] border border-black/[0.08] p-5 shadow-[0_12px_32px_rgba(17,17,17,0.08)]">
             <div class="flex items-center justify-between gap-2">
-              <span class="inline-flex items-center gap-1.5 rounded-full bg-[#e9f6ef] px-2.5 py-1 text-[11px] font-semibold text-[#045d36]">
-                <span class="w-1.5 h-1.5 rounded-full bg-[#1fec81]" />
+              <span class="inline-flex items-center gap-1.5 rounded-[6px] bg-[#ccf85e] px-2.5 py-1 text-[11px] font-semibold text-[#111111]">
                 {activeRegion().status}
               </span>
-              <MapPin class="w-4 h-4 text-[#045d36] shrink-0" />
+              <span class="text-[11px] font-semibold text-[#045d36] tabular-nums">
+                {activeRegion().donors} Donatur
+              </span>
             </div>
 
             <div class="mt-3">
@@ -298,22 +350,14 @@ export function IndonesiaImpactMap(props: IndonesiaImpactMapProps) {
               </p>
             </div>
 
-            <div class="mt-3.5 pt-3 border-t border-black/[0.07] grid grid-cols-2 gap-3 tabular-nums">
-              <div>
-                <p class="text-[11px] text-[#767978]">Total Kontribusi</p>
-                <p class="text-[16px] font-bold text-[#111111] mt-0.5">
-                  {formatRupiah(activeRegion().amount)}
-                </p>
-              </div>
-              <div>
-                <p class="text-[11px] text-[#767978]">Donatur Terverifikasi</p>
-                <p class="text-[16px] font-bold text-[#045d36] mt-0.5">
-                  {activeRegion().donors} Orang
-                </p>
-              </div>
+            <div class="mt-3 pt-3 border-t border-black/[0.07] flex items-baseline justify-between gap-2 tabular-nums">
+              <span class="text-[12px] text-[#767978]">Total Kontribusi</span>
+              <span class="text-[18px] font-bold text-[#111111]">
+                {formatRupiah(activeRegion().amount)}
+              </span>
             </div>
 
-            <p class="mt-3 text-[12px] leading-[1.5] text-[#4a4d4c]">
+            <p class="mt-2 text-[12px] leading-[1.5] text-[#4a4d4c]">
               {activeRegion().highlight}
             </p>
 
