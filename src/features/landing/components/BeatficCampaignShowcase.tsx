@@ -157,15 +157,15 @@ export function BeatficCampaignShowcase(props: BeatficCampaignShowcaseProps) {
             <span>Tanpa Biaya Potongan · 100% Terbuka</span>
           </div>
 
-          <p class="sb-gf-reveal mt-6 text-[20px] sm:text-[26px] font-bold tracking-[-0.02em] text-[#111111]">
+          <p class="sb-gf-reveal mt-6 text-[18px] sm:text-[22px] font-semibold tracking-[-0.02em] text-[#111111]/85">
             Lebih dari
           </p>
 
-          <h2 class="sb-gf-reveal mt-1 font-black text-[clamp(2.65rem,8.4vw,6.25rem)] leading-[0.95] tracking-[-0.04em] text-[#111111] tabular-nums whitespace-nowrap">
+          <h2 class="sb-gf-reveal mt-1 font-bold text-[clamp(2.65rem,8.2vw,6rem)] leading-[0.96] tracking-[-0.03em] text-[#111111] tabular-nums whitespace-nowrap">
             {formatRupiahFull(totalRaised())}
           </h2>
 
-          <p class="sb-gf-reveal mt-3 text-[12px] sm:text-[15px] font-extrabold uppercase tracking-[0.14em] text-[#111111]/80 tabular-nums">
+          <p class="sb-gf-reveal mt-3 text-[12px] sm:text-[14px] font-semibold uppercase tracking-[0.14em] text-[#111111]/70 tabular-nums">
             TERKUMPUL SECARA REALTIME DARI {donorCount()} DONATUR TERVERIFIKASI
           </p>
 
