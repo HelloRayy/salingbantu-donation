@@ -340,26 +340,6 @@ export function IndonesiaImpactMap(_props: IndonesiaImpactMapProps) {
           aria-hidden="true"
           class="pointer-events-none absolute inset-x-0 bottom-0 h-28 sm:h-36 bg-gradient-to-t from-white via-white/80 to-transparent z-20"
         />
-
-        {/* Minimal Sequential Route Selector Pills (Bottom Center) */}
-        <div class="absolute bottom-5 left-1/2 -translate-x-1/2 z-30 flex flex-wrap items-center justify-center gap-1.5 px-4">
-          <For each={ROUTES}>
-            {(item, idx) => (
-              <button
-                type="button"
-                aria-pressed={idx() === routeIdx()}
-                onClick={() => selectRoute(idx())}
-                class={`rounded-full px-3.5 py-1.5 text-[12px] font-medium whitespace-nowrap transition-[transform,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer ${
-                  idx() === routeIdx()
-                    ? 'bg-[#111111] text-white'
-                    : 'bg-[#f6f4f2] text-[#4a4d4c] hover:bg-[#eae7e2] hover:text-[#111111]'
-                }`}
-              >
-                {item.fromLabel} → Kalimantan
-              </button>
-            )}
-          </For>
-        </div>
       </div>
     </div>
   )
