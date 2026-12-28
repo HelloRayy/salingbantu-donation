@@ -100,7 +100,9 @@ export function WhyCashSection() {
   const handlePrev = () => switchTo((activeIdx() - 1 + PILLARS.length) % PILLARS.length)
   const handleNext = () => switchTo((activeIdx() + 1) % PILLARS.length)
 
-  onCleanup(() => window.clearTimeout(swapTimer))
+  onCleanup(() => {
+    if (swapTimer !== undefined) clearTimeout(swapTimer)
+  })
 
   return (
     <section
