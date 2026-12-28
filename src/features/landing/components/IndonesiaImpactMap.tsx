@@ -11,9 +11,9 @@ const locationToAngles = (lat: number, lng: number): [number, number] => [
 ]
 
 // Static camera locked dead-center onto Indonesia (117°E)
-// Zoomed in (scale: 2.0) so Sumatra -> Kalimantan -> Papua fill ~78-80% of the viewport width
+// Positive theta (+0.22) lifts the equator & Indonesia cleanly into the visible upper Half-Earth dome
 const [INDONESIA_PHI] = locationToAngles(-2.0, 117)
-const INDONESIA_THETA = -0.28
+const INDONESIA_THETA = 0.22
 
 // Target hub: Kalimantan
 const KALIMANTAN_TARGET: [number, number] = [-1.4, 114.2]
@@ -128,10 +128,10 @@ export function IndonesiaImpactMap(_props: IndonesiaImpactMapProps) {
         markerColor: [4 / 255, 93 / 255, 54 / 255],
         glowColor: [0.97, 0.97, 0.96],
         arcColor: [4 / 255, 93 / 255, 54 / 255],
-        arcWidth: 0.22,
-        arcHeight: 0.14,
-        scale: 2.0,
-        offset: [0, size * 0.52],
+        arcWidth: 0.24,
+        arcHeight: 0.16,
+        scale: 1.55,
+        offset: [0, 0],
         opacity: 0.98,
         markers: INDONESIA_MARKERS,
         arcs: reducedMotion ? staticArcs : computeAnimatedArcs(0),
@@ -170,11 +170,11 @@ export function IndonesiaImpactMap(_props: IndonesiaImpactMapProps) {
 
   return (
     <div class="relative w-full bg-white overflow-hidden pt-2 sm:pt-4">
-      {/* Half-Earth Horizon Viewport zoomed into Indonesia (~80% width) */}
-      <div class="relative mx-auto w-full max-w-[1440px] h-[320px] sm:h-[460px] lg:h-[560px] overflow-hidden flex items-start justify-center">
+      {/* Half-Earth Horizon Viewport focused on Indonesia */}
+      <div class="relative mx-auto w-full max-w-[1440px] h-[340px] sm:h-[460px] lg:h-[540px] overflow-hidden flex items-start justify-center">
         <div
           ref={containerRef}
-          class="relative w-full max-w-[1280px] aspect-square shrink-0"
+          class="relative w-full max-w-[1160px] aspect-square shrink-0 -mt-12 sm:-mt-20 lg:-mt-24"
         >
           <canvas
             ref={canvasRef}
