@@ -1,7 +1,6 @@
 import { For, createSignal, onCleanup, onMount } from 'solid-js'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { ArrowUpRight } from 'lucide-solid'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -20,19 +19,7 @@ const IMPACT_LIST: ImpactListItem[] = [
   { num: '06', title: 'Australia ／ Sydney & Melbourne', meta: '28 Donatur · Rp 8.500.000' },
 ]
 
-const LIVE_FEED_SAMPLES = [
-  { name: 'Nadia Kusuma', amount: 500000, time: 'Baru saja' },
-  { name: 'Anonim', amount: 1000000, time: 'Baru saja' },
-  { name: 'Raka Pratama', amount: 250000, time: 'Baru saja' },
-  { name: 'Siti Rahmawati', amount: 350000, time: 'Baru saja' },
-  { name: 'Dimas Wijaya', amount: 150000, time: 'Baru saja' },
-]
-
-const GOAL_AMOUNT = 200_000_000
-
-function formatRupiah(amount: number): string {
-  return 'Rp ' + amount.toLocaleString('id-ID')
-}
+const LIVE_INCREMENTS = [500_000, 1_000_000, 250_000, 350_000, 150_000]
 
 function formatJutaShort(amount: number): string {
   const juta = (amount / 1_000_000).toFixed(1).replace('.', ',')
@@ -45,7 +32,7 @@ export interface BeatficCampaignShowcaseProps {
 
 /**
  * Section 3:
- * 1) GoFundMe-inspired ultra-clean centered transparency statement + progress bar + realtime donor ticker
+ * 1) Pure GoFundMe-inspired centered statement on #ffffff with smooth convex oval arch transition into #f6f4f2
  * 2) Numbered global solidarity list (01..06) with directional rolling curtain hover
  */
 export function BeatficCampaignShowcase(props: BeatficCampaignShowcaseProps) {
@@ -53,28 +40,16 @@ export function BeatficCampaignShowcase(props: BeatficCampaignShowcaseProps) {
   let listRef: HTMLDivElement | undefined
 
   const [totalRaised, setTotalRaised] = createSignal(148_500_000)
-  const [donorCount, setDonorCount] = createSignal(412)
-  const [latestDonor, setLatestDonor] = createSignal(LIVE_FEED_SAMPLES[0])
-  const [pulseHighlight, setPulseHighlight] = createSignal(false)
-
-  const progressPct = () =>
-    Math.min(100, Math.round((totalRaised() / GOAL_AMOUNT) * 100))
 
   onMount(() => {
     if (!rootRef || typeof window === 'undefined') return
 
-    // Gentle realtime donor simulation ticker
-    let sampleIdx = 1
-    let flashTimer: number | undefined
+    // Gentle realtime total counter tick
+    let sampleIdx = 0
     const intervalId = window.setInterval(() => {
-      const next = LIVE_FEED_SAMPLES[sampleIdx % LIVE_FEED_SAMPLES.length]
+      const inc = LIVE_INCREMENTS[sampleIdx % LIVE_INCREMENTS.length]
       sampleIdx += 1
-      setTotalRaised((prev) => prev + next.amount)
-      setDonorCount((prev) => prev + 1)
-      setLatestDonor(next)
-      setPulseHighlight(true)
-      window.clearTimeout(flashTimer)
-      flashTimer = window.setTimeout(() => setPulseHighlight(false), 1100)
+      setTotalRaised((prev) => prev + inc)
     }, 6500)
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -109,7 +84,6 @@ export function BeatficCampaignShowcase(props: BeatficCampaignShowcaseProps) {
 
     onCleanup(() => {
       window.clearInterval(intervalId)
-      window.clearTimeout(flashTimer)
       ctx.revert()
     })
   })
@@ -144,8 +118,8 @@ export function BeatficCampaignShowcase(props: BeatficCampaignShowcaseProps) {
 
   return (
     <section ref={rootRef} id="kampanye-aktif" class="relative z-20 w-full">
-      {/* PART 1: GoFundMe-Inspired Clean Centered Transparency Statement + Live Donation */}
-      <div class="sb-gf-statement relative w-full bg-white text-[#111111] py-24 sm:py-32 px-5 sm:px-8 border-t border-black/[0.06]">
+      {/* PART 1: Pure GoFundMe-Inspired Centered Statement + Oval Arch Color Transition */}
+      <div class="sb-gf-statement relative w-full bg-white text-[#111111] pt-24 sm:pt-32 pb-28 sm:pb-36 px-5 sm:px-8">
         <div class="max-w-[760px] mx-auto text-center">
           <div class="sb-gf-reveal inline-flex items-center gap-2 rounded-[6px] bg-[#ccf85e] px-3 py-1.5 text-[12px] font-semibold tracking-[-0.01em] text-[#111111]">
             <span>Tanpa Biaya Potongan · 100% Terbuka</span>
@@ -161,70 +135,25 @@ export function BeatficCampaignShowcase(props: BeatficCampaignShowcaseProps) {
             Mulai berdonasi dalam hitungan detik lewat QRIS dan pantau penyaluran dana
             langsung di halaman ini.
           </p>
+        </div>
 
-          {/* Clean GoFundMe Progress Meter */}
-          <div class="sb-gf-reveal mt-9 max-w-[520px] mx-auto text-left">
-            <div class="flex items-baseline justify-between gap-2 tabular-nums">
-              <div>
-                <span class="text-[22px] sm:text-[26px] font-bold tracking-[-0.025em] text-[#111111]">
-                  {formatRupiah(totalRaised())}
-                </span>
-                <span class="ml-1.5 text-[14px] text-[#767978]">dari Rp 200 jt</span>
-              </div>
-              <span class="text-[13px] font-semibold text-[#045d36]">
-                {progressPct()}%
-              </span>
-            </div>
-
-            <div class="mt-2.5 h-[10px] w-full rounded-full bg-[#eceae6] overflow-hidden">
-              <div
-                class="h-full rounded-full bg-[#045d36] transition-all duration-500 ease-out"
-                style={{ width: `${progressPct()}%` }}
-              />
-            </div>
-
-            <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[13px] text-[#767978] tabular-nums">
-              <span>
-                8 hari tersisa · <strong class="text-[#111111]">{donorCount()}</strong> donasi
-              </span>
-              <span>Tersalurkan 68% (Rp 101,5 jt)</span>
-            </div>
-          </div>
-
-          {/* Subtle Realtime Incoming Donation Pill */}
-          <div class="sb-gf-reveal mt-7 flex flex-col items-center gap-5">
-            <div
-              class={`inline-flex items-center gap-2.5 rounded-full border px-4 py-2 text-[13px] transition-colors duration-300 ${
-                pulseHighlight()
-                  ? 'bg-[#e9f6ef] border-[#045d36]/20 text-[#045d36]'
-                  : 'bg-[#f6f4f2] border-black/[0.07] text-[#242424]'
-              }`}
-            >
-              <span class="w-2 h-2 rounded-full bg-[#1fec81] shadow-[0_0_0_3px_rgba(31,236,129,0.25)] shrink-0" />
-              <span class="tabular-nums">
-                <strong class="font-semibold text-[#111111]">{latestDonor().name}</strong> baru
-                berdonasi{' '}
-                <strong class="font-semibold text-[#045d36]">
-                  {formatRupiah(latestDonor().amount)}
-                </strong>{' '}
-                · {latestDonor().time}
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => props.onDonateClick?.()}
-              class="inline-flex items-center gap-2 rounded-full bg-[#111111] hover:bg-[#262626] active:scale-[0.97] text-white text-[14px] font-semibold px-7 py-3.5 transition-all duration-150 cursor-pointer"
-            >
-              <span>Donasi Sekarang</span>
-              <ArrowUpRight class="w-4 h-4" />
-            </button>
-          </div>
+        {/* Gentle Convex Oval Arch Transition (#ffffff -> #f6f4f2) */}
+        <div
+          aria-hidden="true"
+          class="pointer-events-none absolute inset-x-0 bottom-0 h-[44px] sm:h-[68px] overflow-hidden leading-none"
+        >
+          <svg
+            viewBox="0 0 1440 72"
+            preserveAspectRatio="none"
+            class="w-full h-full block"
+          >
+            <path d="M0,72 Q720,0 1440,72 L1440,72 L0,72 Z" fill="#f6f4f2" />
+          </svg>
         </div>
       </div>
 
       {/* PART 2: beatfic.jp Numbered List (01..06) with Compact Padding & Deep Plum Curtain Hover */}
-      <div class="relative w-full bg-[#f6f4f2] text-[#242424] pt-12 sm:pt-16 pb-12 sm:pb-16">
+      <div class="relative w-full bg-[#f6f4f2] text-[#242424] pt-8 sm:pt-12 pb-12 sm:pb-16">
         <div class="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pb-8 sm:pb-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
           <div class="lg:col-span-7">
             <span class="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6b6b6b]">
