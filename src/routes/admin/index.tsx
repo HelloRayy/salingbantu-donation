@@ -1,23 +1,106 @@
-import { createFileRoute, Link } from '@tanstack/solid-router'
+import { createFileRoute } from '@tanstack/solid-router'
+import { Match, Show, Switch, createSignal, onCleanup, onMount } from 'solid-js'
+import {
+  AdminAuthGate,
+  AdminShell,
+  CampaignCmsView,
+  DisbursementsView,
+  DonationsView,
+  OverviewView,
+  SettingsView,
+  type AdminTabId,
+} from '~/features/admin'
+import {
+  getSiteSettings,
+  isDemoAdminAuthenticated,
+  listCampaigns,
+  listDisbursements,
+  listDonations,
+  signInDemoAdmin,
+  signOutDemoAdmin,
+  subscribeCmsUpdates,
+} from '~/features/admin/services/localCmsStore'
+import type { Campaign, Disbursement, Donation, SiteSettings } from '~/types/database'
 
 export const Route = createFileRoute('/admin/')({
-  component: AdminPlaceholder,
+  component: AdminDashboardPage,
 })
 
-function AdminPlaceholder() {
+function AdminDashboardPage() {
+  const [authenticated, setAuthenticated] = createSignal(false)
+  const [activeTab, setActiveTab] = createSignal<AdminTabId>('campaigns')
+
+  const [campaigns, setCampaigns] = createSignal<Campaign[]>([])
+  const [donations, setDonations] = createSignal<Donation[]>([])
+  const [disbursements, setDisbursements] = createSignal<Disbursement[]>([])
+  const [settings, setSettings] = createSignal<SiteSettings>(getSiteSettings())
+
+  const refreshAll = () => {
+    setCampaigns(listCampaigns())
+    setDonations(listDonations())
+    setDisbursements(listDisbursements())
+    setSettings(getSiteSettings())
+  }
+
+  onMount(() => {
+    setAuthenticated(isDemoAdminAuthenticated())
+    refreshAll()
+    const unsubscribe = subscribeCmsUpdates(refreshAll)
+    onCleanup(unsubscribe)
+  })
+
+  const handleSignIn = () => {
+    signInDemoAdmin()
+    setAuthenticated(true)
+    refreshAll()
+  }
+
+  const handleSignOut = () => {
+    signOutDemoAdmin()
+    setAuthenticated(false)
+  }
+
   return (
-    <main class="min-h-screen flex flex-col items-center justify-center px-6 text-center bg-stone-100 text-stone-900">
-      <h1 class="text-3xl font-bold tracking-tight">Admin Panel &amp; CMS SalingBantu</h1>
-      <p class="mt-2 max-w-lg text-sm text-stone-600">
-        Area kerja Rekan Admin (src/routes/admin/ &amp; src/components/admin/).
-        Berisi Login Demo dan 5 menu sidebar sesuai PRD.
-      </p>
-      <Link
-        to="/"
-        class="mt-6 px-4 py-2 rounded-lg border border-stone-300 bg-white text-stone-800 text-sm font-medium hover:bg-stone-50 transition-colors"
+    <Show
+      when={authenticated()}
+      fallback={<AdminAuthGate onAuthenticated={handleSignIn} />}
+    >
+      <AdminShell
+        activeTab={activeTab()}
+        onSelectTab={setActiveTab}
+        onSignOut={handleSignOut}
       >
-        Kembali ke Landing Page
-      </Link>
-    </main>
+        <Switch>
+          <Match when={activeTab() === 'campaigns'}>
+            <CampaignCmsView campaigns={campaigns()} onDataChanged={refreshAll} />
+          </Match>
+          <Match when={activeTab() === 'overview'}>
+            <OverviewView
+              campaigns={campaigns()}
+              donations={donations()}
+              disbursements={disbursements()}
+              onNavigateTab={setActiveTab}
+            />
+          </Match>
+          <Match when={activeTab() === 'donations'}>
+            <DonationsView
+              campaigns={campaigns()}
+              donations={donations()}
+              onDataChanged={refreshAll}
+            />
+          </Match>
+          <Match when={activeTab() === 'disbursements'}>
+            <DisbursementsView
+              campaigns={campaigns()}
+              disbursements={disbursements()}
+              onDataChanged={refreshAll}
+            />
+          </Match>
+          <Match when={activeTab() === 'settings'}>
+            <SettingsView settings={settings()} onDataChanged={refreshAll} />
+          </Match>
+        </Switch>
+      </AdminShell>
+    </Show>
   )
 }

@@ -65,6 +65,8 @@ const IMPACT_LIST: ImpactListItem[] = [
 
 export interface BeatficCampaignShowcaseProps {
   onDonateClick?: () => void
+  mosaicImages?: string[]
+  accentColor?: string
 }
 
 /**
@@ -225,6 +227,10 @@ export function BeatficCampaignShowcase(props: BeatficCampaignShowcaseProps) {
     }
   }
 
+  const mosaic = () =>
+    props.mosaicImages && props.mosaicImages.length >= 9 ? props.mosaicImages : MOSAIC_IMAGES
+  const accent = () => props.accentColor || '#d7aaff'
+
   return (
     <section ref={rootRef} id="kampanye-aktif" class="relative z-20 w-full">
       {/* PART 1: Calm Sticky Full-Bleed -> 3x3 Mosaic Zoom-Out */}
@@ -238,7 +244,7 @@ export function BeatficCampaignShowcase(props: BeatficCampaignShowcaseProps) {
           >
             {/* Column 1 */}
             <div class="sb-project-col-1 flex flex-col gap-[12px] shrink-0 w-[100vw] h-[calc(300vh+24px)] will-change-transform">
-              <For each={[MOSAIC_IMAGES[0], MOSAIC_IMAGES[3], MOSAIC_IMAGES[6]]}>
+              <For each={[mosaic()[0], mosaic()[3], mosaic()[6]]}>
                 {(src) => (
                   <div class="relative w-full h-[100vh] overflow-hidden bg-[#1b1b1b]">
                     <img src={src} alt="" loading="lazy" class="sb-mosaic-img w-full h-full object-cover" />
@@ -249,7 +255,7 @@ export function BeatficCampaignShowcase(props: BeatficCampaignShowcaseProps) {
 
             {/* Column 2 (Center tile visible at scale 1) */}
             <div class="sb-project-col-2 flex flex-col gap-[12px] shrink-0 w-[100vw] h-[calc(300vh+24px)] will-change-transform">
-              <For each={[MOSAIC_IMAGES[1], MOSAIC_IMAGES[4], MOSAIC_IMAGES[7]]}>
+              <For each={[mosaic()[1], mosaic()[4], mosaic()[7]]}>
                 {(src) => (
                   <div class="relative w-full h-[100vh] overflow-hidden bg-[#1b1b1b]">
                     <img src={src} alt="" loading="lazy" class="sb-mosaic-img w-full h-full object-cover" />
@@ -260,7 +266,7 @@ export function BeatficCampaignShowcase(props: BeatficCampaignShowcaseProps) {
 
             {/* Column 3 */}
             <div class="sb-project-col-3 flex flex-col gap-[12px] shrink-0 w-[100vw] h-[calc(300vh+24px)] will-change-transform">
-              <For each={[MOSAIC_IMAGES[2], MOSAIC_IMAGES[5], MOSAIC_IMAGES[8]]}>
+              <For each={[mosaic()[2], mosaic()[5], mosaic()[8]]}>
                 {(src) => (
                   <div class="relative w-full h-[100vh] overflow-hidden bg-[#1b1b1b]">
                     <img src={src} alt="" loading="lazy" class="sb-mosaic-img w-full h-full object-cover" />
@@ -296,7 +302,10 @@ export function BeatficCampaignShowcase(props: BeatficCampaignShowcaseProps) {
             <div class="max-w-[1440px] mx-auto tabular-nums">
               <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
                 <div>
-                  <p class="text-[13px] sm:text-[15px] font-bold uppercase tracking-[0.16em] text-[#d7aaff]">
+                  <p
+                    class="text-[13px] sm:text-[15px] font-bold uppercase tracking-[0.16em]"
+                    style={{ color: accent() }}
+                  >
                     TRANSPARANSI DANA PUBLIK
                   </p>
                   <div class="mt-1 text-3xl sm:text-4xl font-extrabold uppercase tracking-[-0.02em] text-white">

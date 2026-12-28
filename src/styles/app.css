@@ -30,3 +30,68 @@ body {
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.14'/%3E%3C/svg%3E");
   background-size: 180px 180px;
 }
+
+/* Taste Design System — SalingBantu Admin Panel */
+.sb-admin-taste {
+  --taste-surface: #ffffff;
+  --taste-ground: #f6f6f6;
+  --taste-ground-mint: #e9f6ef;
+  --taste-surface-subtle: #f4f5f5;
+  --taste-bar-muted: #e5e5e5;
+  --taste-ink: #0a0a0a;
+  --taste-ink-soft: #6e7271;
+  --taste-line: rgba(10, 10, 10, 0.06);
+  --taste-accent: #1fec81;
+  --taste-accent-deep: #17552d;
+  --taste-positive: #4b9e56;
+  --taste-rose: #b94c57;
+  --taste-ease: cubic-bezier(0.23, 1, 0.32, 1);
+
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  color: var(--taste-ink);
+  background:
+    radial-gradient(46% 36% at 8% 6%, #e9f6ef 0%, rgba(233, 246, 239, 0) 72%),
+    radial-gradient(34% 28% at 92% 10%, #eef4f2 0%, rgba(238, 244, 242, 0) 70%),
+    #f6f6f6;
+}
+
+.sb-taste-card {
+  background-color: #ffffff;
+  border: 1px solid rgba(10, 10, 10, 0.06);
+  border-radius: 22px;
+}
+
+.sb-taste-card-mint {
+  background: radial-gradient(75% 75% at 88% 92%, #eafbe9 0%, #ffffff 74%);
+  border: 1px solid rgba(10, 10, 10, 0.06);
+  border-radius: 22px;
+}
+
+.sb-taste-card-rose {
+  background: radial-gradient(75% 75% at 88% 92%, #fdeaec 0%, #ffffff 74%);
+  border: 1px solid rgba(10, 10, 10, 0.06);
+  border-radius: 22px;
+}
+
+.sb-taste-hatched {
+  background-image: repeating-linear-gradient(
+    -55deg,
+    #111111 0 2px,
+    transparent 2px 5px
+  );
+}
+
+.sb-taste-tooltip {
+  background-color: #ffffff;
+  border: 1px solid rgba(10, 10, 10, 0.06);
+  box-shadow: 0 8px 20px rgba(10, 10, 10, 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sb-admin-taste *,
+  .sb-admin-taste *::before,
+  .sb-admin-taste *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

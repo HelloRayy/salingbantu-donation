@@ -1,3 +1,8 @@
-// Barrel export untuk fitur Admin Panel & CMS (Milik Rekan Admin)
-// Ekspor komponen login demo, layout sidebar, dan 5 menu admin dari sini.
-export {}
+export { AdminAuthGate } from './components/AdminAuthGate'
+export { AdminShell, type AdminTabId } from './components/AdminShell'
+export { CampaignCmsView } from './components/CampaignCmsView'
+export { OverviewView } from './components/OverviewView'
+export { DonationsView } from './components/DonationsView'
+export { DisbursementsView } from './components/DisbursementsView'
+export { SettingsView } from './components/SettingsView'
+export { MediaImage } from './components/MediaImage'

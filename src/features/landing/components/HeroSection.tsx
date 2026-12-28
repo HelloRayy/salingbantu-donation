@@ -6,14 +6,17 @@ gsap.registerPlugin(ScrollTrigger)
 
 export interface HeroSectionProps {
   ready?: boolean
+  heroImage?: string
+  title?: string
+  subtitle?: string
+  story?: string
+  accentColor?: string
 }
 
-const TITLE_WORDS = ['CREATE', '+', 'DONATE']
-const SUBTITLE_WORDS = ['TO', 'FIGHT', 'THE', 'ABUSE', 'AGAINST', 'WOMEN']
-const DESCRIPTION_WORDS =
-  "A safe future for women won't happen by itself. We have to design it. Create and donate to our logo by contributing your own unique female symbol. Let's protect women by design, one symbol at a time. POWA supports women experiencing gender-based violence, providing them with essential services, legal support and safe shelter.".split(
-    ' ',
-  )
+const DEFAULT_TITLE = 'BANTU + PULIHKAN'
+const DEFAULT_SUBTITLE = 'TANGGAP DARURAT BANJIR SUMATRA'
+const DEFAULT_STORY =
+  'Ribuan warga terdampak banjir bandang membutuhkan air bersih, makanan hangat, selimut, dan layanan medis darurat. Setiap donasi uang yang masuk dicatat terbuka dan langsung disalurkan ke titik pengungsian prioritas.'
 
 export function HeroSection(props: HeroSectionProps) {
   let sectionRef: HTMLElement | undefined
@@ -62,6 +65,11 @@ export function HeroSection(props: HeroSectionProps) {
     )
   })
 
+  const titleWords = () => (props.title?.trim() || DEFAULT_TITLE).split(/\s+/)
+  const subtitleWords = () => (props.subtitle?.trim() || DEFAULT_SUBTITLE).split(/\s+/)
+  const descriptionWords = () => (props.story?.trim() || DEFAULT_STORY).split(/\s+/)
+  const heroSrc = () => props.heroImage || '/assets/powa/hero.jpeg'
+
   return (
     <section
       ref={sectionRef}
@@ -70,8 +78,8 @@ export function HeroSection(props: HeroSectionProps) {
       {/* Background photo */}
       <img
         ref={bgRef}
-        src="/assets/powa/hero.jpeg"
-        alt="decorative image"
+        src={heroSrc()}
+        alt={props.title || 'Kampanye Utama SalingBantu'}
         class="absolute inset-0 h-full w-full object-cover object-center will-change-transform"
       />
 
@@ -93,60 +101,63 @@ export function HeroSection(props: HeroSectionProps) {
       {/* Exact Land_content geometry locked to 1520x848 target measurements */}
       <div
         ref={contentRef}
-        class="relative z-10 top-[max(2.5625rem,28.7px)] flex flex-col items-center justify-center text-center px-[max(1.5rem,16.8px)] gap-[12px] md:gap-[15px]"
+        class="relative z-10 top-[max(2.5625rem,28.7px)] flex flex-col items-center justify-center text-center px-[max(1.5rem,16.8px)] gap-[12px] md:gap-[15px] max-w-[95vw]"
       >
         {/* H1: exact 131.25px @ 1520w, Figtree 800 italic, line-height 80%, tracking -0.02em */}
-        <h1 class="font-extrabold italic uppercase whitespace-nowrap text-[max(3.375rem,37.8px)] md:text-[min(8.635vw,131.25px)] leading-[0.8] tracking-[-0.02em] text-white">
-          <For each={TITLE_WORDS}>
+        <h1 class="font-extrabold italic uppercase text-balance text-[max(2.75rem,36px)] md:text-[min(8.2vw,124px)] leading-[0.86] tracking-[-0.02em] text-white">
+          <For each={titleWords()}>
             {(word, i) => (
               <>
                 <span class="inline-block overflow-hidden align-top pr-[0.06em]">
                   <span
                     class="powa-word inline-block will-change-transform"
-                    style={{ transform: 'translate(0, 101%)' }}
+                    style={{ transform: props.ready ? 'translate(0, 0%)' : 'translate(0, 101%)' }}
                   >
                     {word}
                   </span>
                 </span>
-                {i() < TITLE_WORDS.length - 1 ? ' ' : ''}
+                {i() < titleWords().length - 1 ? ' ' : ''}
               </>
             )}
           </For>
         </h1>
 
         {/* Subtitle: exact 62.82px @ 1520w, Figtree 800 italic, line-height 80%, tracking -0.02em */}
-        <span class="font-extrabold italic uppercase sm:whitespace-nowrap text-[max(2rem,22.4px)] md:text-[min(4.132vw,62.82px)] leading-[0.8] tracking-[-0.02em] text-white">
-          <For each={SUBTITLE_WORDS}>
+        <span
+          class="font-extrabold italic uppercase text-balance text-[max(1.65rem,21px)] md:text-[min(3.9vw,58px)] leading-[0.88] tracking-[-0.02em]"
+          style={{ color: props.accentColor ? '#ffffff' : '#ffffff' }}
+        >
+          <For each={subtitleWords()}>
             {(word, i) => (
               <>
                 <span class="inline-block overflow-hidden align-top pr-[0.06em]">
                   <span
                     class="powa-word inline-block will-change-transform"
-                    style={{ transform: 'translate(0, 101%)' }}
+                    style={{ transform: props.ready ? 'translate(0, 0%)' : 'translate(0, 101%)' }}
                   >
                     {word}
                   </span>
                 </span>
-                {i() < SUBTITLE_WORDS.length - 1 ? ' ' : ''}
+                {i() < subtitleWords().length - 1 ? ' ' : ''}
               </>
             )}
           </For>
         </span>
 
         {/* Description: exact 525px wide, 15px, line-height 1.05, tracking -0.02em, #fff */}
-        <p class="mt-[12px] md:mt-[15px] max-w-[max(24.375rem,273px)] md:max-w-[525px] text-[13px] md:text-[15px] leading-[1.15] md:leading-[1.05] tracking-[-0.02em] font-normal text-white text-center">
-          <For each={DESCRIPTION_WORDS}>
+        <p class="mt-[12px] md:mt-[15px] max-w-[max(24.375rem,273px)] md:max-w-[540px] text-[13px] md:text-[15px] leading-[1.25] md:leading-[1.2] tracking-[-0.01em] font-normal text-white/95 text-center">
+          <For each={descriptionWords()}>
             {(word, i) => (
               <>
                 <span class="inline-block overflow-hidden align-top">
                   <span
                     class="powa-word inline-block will-change-transform"
-                    style={{ transform: 'translate(0, 101%)' }}
+                    style={{ transform: props.ready ? 'translate(0, 0%)' : 'translate(0, 101%)' }}
                   >
                     {word}
                   </span>
                 </span>
-                {i() < DESCRIPTION_WORDS.length - 1 ? ' ' : ''}
+                {i() < descriptionWords().length - 1 ? ' ' : ''}
               </>
             )}
           </For>
