@@ -117,9 +117,23 @@ export function BeatficCampaignShowcase(props: BeatficCampaignShowcaseProps) {
   }
 
   return (
-    <section ref={rootRef} id="kampanye-aktif" class="relative z-20 w-full">
-      {/* PART 1: Pure GoFundMe-Inspired Centered Statement + Oval Arch Color Transition */}
-      <div class="sb-gf-statement relative w-full bg-white text-[#111111] pt-24 sm:pt-32 pb-28 sm:pb-36 px-5 sm:px-8">
+    <section ref={rootRef} id="kampanye-aktif" class="relative z-20 w-full bg-[#e9e6e2]">
+      {/* Gentle Convex Oval Arch Transition at TOP (#e9e6e2 IntroSnapGallery -> #ffffff Section 3) */}
+      <div
+        aria-hidden="true"
+        class="pointer-events-none relative w-full h-[48px] sm:h-[76px] overflow-hidden leading-none bg-[#e9e6e2]"
+      >
+        <svg
+          viewBox="0 0 1440 76"
+          preserveAspectRatio="none"
+          class="w-full h-full block"
+        >
+          <path d="M0,76 Q720,0 1440,76 L1440,76 L0,76 Z" fill="#ffffff" />
+        </svg>
+      </div>
+
+      {/* PART 1: Pure GoFundMe-Inspired Centered Statement on #ffffff */}
+      <div class="sb-gf-statement relative w-full bg-white text-[#111111] pt-16 sm:pt-24 pb-20 sm:pb-24 px-5 sm:px-8">
         <div class="max-w-[760px] mx-auto text-center">
           <div class="sb-gf-reveal inline-flex items-center gap-2 rounded-[6px] bg-[#ccf85e] px-3 py-1.5 text-[12px] font-semibold tracking-[-0.01em] text-[#111111]">
             <span>Tanpa Biaya Potongan · 100% Terbuka</span>
@@ -136,24 +150,10 @@ export function BeatficCampaignShowcase(props: BeatficCampaignShowcaseProps) {
             langsung di halaman ini.
           </p>
         </div>
-
-        {/* Gentle Convex Oval Arch Transition (#ffffff -> #f6f4f2) */}
-        <div
-          aria-hidden="true"
-          class="pointer-events-none absolute inset-x-0 bottom-0 h-[44px] sm:h-[68px] overflow-hidden leading-none"
-        >
-          <svg
-            viewBox="0 0 1440 72"
-            preserveAspectRatio="none"
-            class="w-full h-full block"
-          >
-            <path d="M0,72 Q720,0 1440,72 L1440,72 L0,72 Z" fill="#f6f4f2" />
-          </svg>
-        </div>
       </div>
 
-      {/* PART 2: beatfic.jp Numbered List (01..06) with Compact Padding & Deep Plum Curtain Hover */}
-      <div class="relative w-full bg-[#f6f4f2] text-[#242424] pt-8 sm:pt-12 pb-12 sm:pb-16">
+      {/* PART 2: beatfic.jp Numbered List (01..06) on matching #ffffff */}
+      <div class="relative w-full bg-white text-[#242424] pt-8 sm:pt-12 pb-16 sm:pb-20">
         <div class="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pb-8 sm:pb-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
           <div class="lg:col-span-7">
             <span class="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6b6b6b]">
@@ -183,7 +183,7 @@ export function BeatficCampaignShowcase(props: BeatficCampaignShowcaseProps) {
               >
                 <div class="sb-member-wrapper flex flex-col lg:h-[192px] will-change-transform">
                   {/* Slot 0 (Top): Light default */}
-                  <div class="hidden lg:flex h-[64px] shrink-0 items-center border-b border-black/15 bg-[#f6f4f2] text-[#242424]">
+                  <div class="hidden lg:flex h-[64px] shrink-0 items-center border-b border-black/15 bg-white text-[#242424]">
                     <div class="w-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 grid grid-cols-12 items-center gap-3">
                       <span class="col-span-1 text-[12px] font-semibold tabular-nums text-[#6b6b6b]">
                         {item.num}
@@ -213,7 +213,7 @@ export function BeatficCampaignShowcase(props: BeatficCampaignShowcaseProps) {
                   </div>
 
                   {/* Slot 2 (Bottom): Light default (also visible on mobile/tablet <=1024px) */}
-                  <div class="flex h-[64px] shrink-0 items-center border-b border-black/15 bg-[#f6f4f2] text-[#242424]">
+                  <div class="flex h-[64px] shrink-0 items-center border-b border-black/15 bg-white text-[#242424]">
                     <div class="w-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 grid grid-cols-12 items-center gap-3">
                       <span class="col-span-2 sm:col-span-1 text-[11px] sm:text-[12px] font-semibold tabular-nums text-[#6b6b6b]">
                         {item.num}
