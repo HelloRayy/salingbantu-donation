@@ -107,7 +107,7 @@ export function WhyCashSection() {
       id="kenapa-donasi-uang"
       class="relative z-20 w-full bg-white text-[#111111] py-16 sm:py-24 px-5 sm:px-8 lg:px-12"
     >
-      <div class="max-w-[1360px] mx-auto">
+      <div class="max-w-[1440px] mx-auto">
         {/* Header Row */}
         <div class="flex items-end justify-between gap-4 mb-8 sm:mb-10">
           <div>
@@ -141,12 +141,12 @@ export function WhyCashSection() {
         </div>
 
         {/* Main Flush Architectural Stage */}
-        <div class="grid grid-cols-1 lg:grid-cols-[1.58fr_1fr] gap-3 lg:gap-0 lg:h-[470px] items-end">
-          {/* Left Active Card (sits slightly below tallest right bar, flush right edge on desktop) */}
-          <div class="bg-[#edf4f1] lg:h-[96%] rounded-[6px] lg:rounded-r-none p-3 sm:p-4 grid grid-cols-1 md:grid-cols-[0.76fr_1.24fr] gap-4 lg:mr-1.5">
+        <div class="grid grid-cols-1 lg:grid-cols-[1.58fr_1fr] gap-3 lg:gap-0 lg:h-[468px] items-end">
+          {/* Left Active Card (aligned to exact 20px bottom baseline with right bars) */}
+          <div class="bg-[#edf4f1] lg:h-[96%] rounded-[6px] lg:rounded-r-none p-4 sm:p-5 grid grid-cols-1 md:grid-cols-[0.76fr_1.24fr] gap-5">
             {/* Copy + Big Stat Column */}
             <div
-              class={`flex flex-col justify-between p-2 sm:p-3 transition-[opacity,filter,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${
+              class={`flex flex-col justify-between py-1 px-1 transition-[opacity,filter,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${
                 swapping() ? 'opacity-35 blur-[2px] translate-y-1' : 'opacity-100 blur-0 translate-y-0'
               }`}
             >
@@ -180,7 +180,7 @@ export function WhyCashSection() {
                 aria-hidden="true"
                 class="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/70 via-black/25 to-transparent pointer-events-none"
               />
-              <span class="absolute left-3.5 bottom-3 text-[12px] font-medium text-white/95">
+              <span class="absolute left-4 bottom-3.5 text-[12px] font-medium text-white/95">
                 {current().location}
               </span>
             </div>
@@ -197,7 +197,7 @@ export function WhyCashSection() {
                     type="button"
                     onClick={() => switchTo(pillarIdx)}
                     style={{ background: style.bg }}
-                    class={`group relative h-[156px] ${style.heightClass} w-full rounded-t-[4px] p-4 sm:p-5 text-left text-white flex flex-col justify-between cursor-pointer transition-[filter,transform] duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] hover:brightness-110 active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-[#045d36] focus-visible:outline-offset-[-2px]`}
+                    class={`group relative h-[156px] ${style.heightClass} w-full rounded-t-[4px] px-4 sm:px-5 pt-5 pb-5 sm:pb-6 text-left text-white flex flex-col justify-between cursor-pointer transition-[filter,transform] duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] hover:brightness-110 active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-[#045d36] focus-visible:outline-offset-[-2px]`}
                   >
                     <span class="text-[26px] sm:text-[34px] font-bold leading-none tracking-[-0.03em] tabular-nums">
                       {item().stat}
