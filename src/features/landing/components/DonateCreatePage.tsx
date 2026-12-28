@@ -475,25 +475,35 @@ export function DonateCreatePage() {
   return (
     <div
       ref={rootRef}
-      class="relative h-[100svh] w-full overflow-hidden text-[#242424] flex items-center justify-center transition-colors duration-500"
+      class="relative w-full text-[#242424] flex justify-center transition-colors duration-500"
+      classList={{
+        'h-[100dvh] overflow-hidden items-center': step() === 1 || !isCompactViewport(),
+        'min-h-[100dvh] overflow-x-hidden overflow-y-auto items-start':
+          step() > 1 && isCompactViewport(),
+      }}
       style={{
         'background-color': step() === 4 ? '#dfc3f8' : '#f6f4f2',
       }}
     >
-      {/* Zoom-locked 1520x848 reference stage: keeps identical physical size & proportion at any browser zoom % */}
+      {/* Zoom-locked 1520x848 reference stage on desktop (>=1024px); fluid 100% layout on mobile & tablet */}
       <div
         class="relative shrink-0 flex flex-col justify-between"
         style={{
           width: isCompactViewport() ? '100%' : `${REF_WIDTH}px`,
-          height: isCompactViewport() ? '100dvh' : `${REF_HEIGHT}px`,
+          height: isCompactViewport()
+            ? step() === 1
+              ? '100dvh'
+              : 'auto'
+            : `${REF_HEIGHT}px`,
+          'min-height': isCompactViewport() && step() > 1 ? '100dvh' : undefined,
           transform: isCompactViewport() ? 'none' : `scale(${stageScale()})`,
           'transform-origin': 'center center',
         }}
       >
-        {/* Top Header — exact DevTools coords [45, 38, 134, 38] */}
+        {/* Top Header (Desktop >=1024px) — exact DevTools coords [45, 38, 134, 38] */}
         <header
           data-donate-enter
-          class="absolute left-[45px] right-[45px] top-[38px] z-20 flex items-center justify-between will-change-transform"
+          class="hidden lg:flex absolute left-[45px] right-[45px] top-[38px] z-20 items-center justify-between will-change-transform"
         >
           <Link to="/" aria-label="home page" class="inline-flex items-center">
             <img
@@ -519,8 +529,8 @@ export function DonateCreatePage() {
           </button>
         </header>
 
-        {/* Mobile Top Bar (<768px) */}
-        <div class="flex md:hidden items-center justify-between px-5 pt-4 pb-2 relative z-20">
+        {/* Mobile & Tablet Top Bar (<1024px) */}
+        <div class="flex lg:hidden items-center justify-between px-4 sm:px-6 pt-3 pb-2 relative z-20 shrink-0">
           <Link
             to="/"
             class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#242424] underline underline-offset-4"
@@ -530,13 +540,22 @@ export function DonateCreatePage() {
           <span class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#242424]">
             STEP 0{step()} / 04
           </span>
-          <span class="w-8" />
+          <button
+            type="button"
+            aria-label={soundMuted() ? 'Nyalakan suara kuas' : 'Matikan suara kuas'}
+            onClick={() => setSoundMuted((prev) => !prev)}
+            class="w-8 h-8 flex items-center justify-center rounded-full border border-black/10 bg-white/80 hover:bg-white transition-colors cursor-pointer"
+          >
+            <Show when={soundMuted()} fallback={<Volume2 class="w-3.5 h-3.5 text-[#242424]" />}>
+              <VolumeX class="w-3.5 h-3.5 text-[#adabaa]" />
+            </Show>
+          </button>
         </div>
 
-        {/* Left Stepper Sidebar — exact DevTools coords left: 45px, bottom: 38px, w: 234px */}
+        {/* Left Stepper Sidebar (Desktop >=1024px) — exact DevTools coords left: 45px, bottom: 38px, w: 234px */}
         <aside
           data-donate-enter
-          class="hidden md:flex absolute left-[45px] bottom-[38px] z-20 w-[234px] flex-col will-change-transform"
+          class="hidden lg:flex absolute left-[45px] bottom-[38px] z-20 w-[234px] flex-col will-change-transform"
         >
           <For each={STEPS}>
             {(item, idx) => {
@@ -573,82 +592,88 @@ export function DonateCreatePage() {
           </For>
         </aside>
 
-        {/* Step 01: Exact 1:1 powa.snp.agency/donate-&-create DOM coords on 1520x848 */}
+        {/* Step 01: Exact 1:1 powa.snp.agency/donate-&-create DOM coords on 1520x848; fluid flex-col on <1024px */}
         <Show when={step() === 1}>
-          <main ref={stageRef} class="relative w-full h-full will-change-transform">
-            {/* Exact Tooltip arrow SVG (59x48) + "Draw your symbol here" at [533, 225, 140, 51] */}
-            <div
-              ref={tooltipRef}
-              class="absolute left-[533px] top-[225px] z-20 flex items-start gap-2 select-none pointer-events-none transition-opacity duration-300"
-              style={{ opacity: hasDrawing() ? 0 : 1 }}
-            >
-              <svg width="59" height="48" viewBox="0 0 59 48" fill="none" aria-hidden="true">
+          <main
+            ref={stageRef}
+            class="relative flex-1 min-h-0 w-full flex flex-col items-center justify-between px-4 pb-2 lg:block lg:p-0 lg:h-full will-change-transform"
+          >
+            {/* Center Canvas Stage (fluid on <1024px, exact absolute coords on >=1024px) */}
+            <div class="relative flex-1 min-h-0 w-full flex items-center justify-center lg:block lg:w-full lg:h-full">
+              {/* Exact official 788x308 P [female symbol O 5% opacity] WA SVG at [391, 280, 739, 288] */}
+              <svg
+                data-donate-enter
+                class="hidden lg:block absolute left-[391px] top-[280px] w-[739px] h-[288px] z-0 select-none pointer-events-none will-change-transform"
+                viewBox="0 0 788 308"
+                fill="none"
+                aria-hidden="true"
+              >
                 <path
-                  d="M57.3111 7.97536C57.8498 7.85372 58.188 7.3184 58.0663 6.77967C57.9447 6.24095 57.4094 5.90283 56.8706 6.02447L57.3111 7.97536ZM23.0913 24.9998L22.8951 24.0192L23.0913 24.9998ZM3.09221 6.99992L3.8732 7.62445L3.09221 6.99992ZM42.6317 47.888C43.1222 48.1419 43.7256 47.9501 43.9795 47.4597L48.1175 39.4674C48.3714 38.9769 48.1797 38.3735 47.6892 38.1196C47.1988 37.8656 46.5953 38.0574 46.3414 38.5478L42.6632 45.6521L35.5589 41.974C35.0685 41.72 34.4651 41.9118 34.2111 42.4022C33.9572 42.8927 34.1489 43.4961 34.6394 43.75L42.6317 47.888ZM56.8706 6.02447C48.8633 7.8324 44.5749 11.6071 40.2028 15.2297C35.8723 18.8179 31.402 22.3178 22.8951 24.0192L23.2874 25.9804C32.2798 24.1818 37.0593 20.4317 41.4788 16.7698C45.8567 13.1424 49.8184 9.6671 57.3111 7.97536L56.8706 6.02447ZM22.8951 24.0192C16.6197 25.2744 12.1453 25.0462 9.0138 24.0213C5.91223 23.0062 4.08579 21.1982 3.07635 19.1567C2.05312 17.0873 1.837 14.7076 2.10538 12.5516C2.37624 10.3757 3.12271 8.56295 3.8732 7.62445L2.31121 6.37538C1.26241 7.68692 0.421677 9.8867 0.120696 12.3045C-0.18277 14.7423 0.0446175 17.5376 1.28354 20.0432C2.53625 22.5766 4.79057 24.7435 8.39169 25.9221C11.9629 27.0909 16.8131 27.2753 23.2874 25.9804L22.8951 24.0192ZM3.8732 7.62445C5.38592 5.73277 7.46319 4.04093 9.93396 3.31046C12.3674 2.59105 15.2831 2.77232 18.5956 4.79141C21.94 6.82996 25.7061 10.7563 29.7075 17.5616C33.7044 24.3591 37.9025 33.9715 42.1385 47.3028L44.0446 46.6971C39.7808 33.2785 35.5287 23.516 31.4316 16.5479C27.3391 9.58762 23.3673 5.35767 19.6365 3.08365C15.8739 0.79018 12.377 0.502621 9.36694 1.39253C6.39426 2.27138 3.99721 4.26701 2.31121 6.37538L3.8732 7.62445Z"
+                  d="M666.608 117.057H716.713L691.529 44.4885L666.608 117.057ZM728.787 155.877H654.552L645.444 182.921H595.339L662.59 4.29968H720.469L788 182.921H737.878L728.77 155.877H728.787Z"
                   fill="#A133FF"
                 />
+                <path
+                  d="M83.3436 43.1372H46.0856V83.3085H83.3436C95.6635 83.3085 104.789 75.5515 104.789 63.4949C104.789 51.4382 95.6811 43.1372 83.3436 43.1372ZM0 4.29968H89.5036C129.71 4.29968 151.682 31.3438 151.682 63.7581C151.682 96.1725 129.71 122.409 89.5036 122.409H46.0856V182.938H0V4.29968Z"
+                  fill="#A133FF"
+                />
+                <path
+                  d="M581.089 4.29968L541.655 122.778L511.276 4.29968H475.141L444.763 122.778L405.329 4.29968H355.224L422.475 182.921H465.77L493.2 69.5671L520.648 182.921H563.943L631.193 4.29968H581.089Z"
+                  fill="#A133FF"
+                />
+                <path
+                  d="M211.123 96.348C211.123 64.7234 231.85 42.6283 261.509 42.6283C291.168 42.6283 311.894 64.7234 311.894 96.348C311.894 127.973 291.168 150.068 261.509 150.068C231.85 150.068 211.123 127.973 211.123 96.348ZM360.98 96.348C360.98 40.6101 319.984 6.10352e-05 261.526 6.10352e-05C203.068 6.10352e-05 162.405 40.6277 162.405 96.348C162.405 145.206 193.767 182.816 241.484 191.029V228.743H201.173V269.862H241.484V307.647H282.621V269.862H322.213V228.743H282.621V190.836C329.619 182.219 360.98 144.82 360.98 96.348Z"
+                  fill="#A133FF"
+                  fill-opacity="0.05"
+                />
               </svg>
-              <span class="text-[#a133ff] text-[13.1333px] font-normal leading-[1.15] text-center -mt-1">
-                Draw your<br />symbol here
-              </span>
+
+              {/* Mobile & Tablet-only centered Venus symbol (<1024px) */}
+              <svg
+                data-donate-enter
+                class="block lg:hidden absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[210px] sm:w-[260px] h-auto max-h-[82%] z-0 select-none pointer-events-none will-change-transform"
+                viewBox="160 0 205 310"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M211.123 96.348C211.123 64.7234 231.85 42.6283 261.509 42.6283C291.168 42.6283 311.894 64.7234 311.894 96.348C311.894 127.973 291.168 150.068 261.509 150.068C231.85 150.068 211.123 127.973 211.123 96.348ZM360.98 96.348C360.98 40.6101 319.984 6.10352e-05 261.526 6.10352e-05C203.068 6.10352e-05 162.405 40.6277 162.405 96.348C162.405 145.206 193.767 182.816 241.484 191.029V228.743H201.173V269.862H241.484V307.647H282.621V269.862H322.213V228.743H282.621V190.836C329.619 182.219 360.98 144.82 360.98 96.348Z"
+                  fill="#A133FF"
+                  fill-opacity="0.06"
+                />
+              </svg>
+
+              {/* Exact 390x488 transparent canvas at [438, 167] on desktop, responsive aspect-[4/5] on mobile/tablet */}
+              <div class="relative z-10 h-full max-h-[400px] sm:max-h-[488px] aspect-[4/5] w-auto max-w-full lg:absolute lg:left-[438px] lg:top-[167px] lg:w-[390px] lg:h-[488px] lg:max-h-none">
+                {/* Tooltip arrow SVG (59x48) + "Draw your symbol here" — exact [533, 225] on desktop, anchored to canvas on mobile */}
+                <div
+                  ref={tooltipRef}
+                  class="absolute left-2 -top-6 lg:left-[95px] lg:top-[58px] z-20 flex items-start gap-2 select-none pointer-events-none transition-opacity duration-300"
+                  style={{ opacity: hasDrawing() ? 0 : 1 }}
+                >
+                  <svg width="59" height="48" viewBox="0 0 59 48" fill="none" aria-hidden="true">
+                    <path
+                      d="M57.3111 7.97536C57.8498 7.85372 58.188 7.3184 58.0663 6.77967C57.9447 6.24095 57.4094 5.90283 56.8706 6.02447L57.3111 7.97536ZM23.0913 24.9998L22.8951 24.0192L23.0913 24.9998ZM3.09221 6.99992L3.8732 7.62445L3.09221 6.99992ZM42.6317 47.888C43.1222 48.1419 43.7256 47.9501 43.9795 47.4597L48.1175 39.4674C48.3714 38.9769 48.1797 38.3735 47.6892 38.1196C47.1988 37.8656 46.5953 38.0574 46.3414 38.5478L42.6632 45.6521L35.5589 41.974C35.0685 41.72 34.4651 41.9118 34.2111 42.4022C33.9572 42.8927 34.1489 43.4961 34.6394 43.75L42.6317 47.888ZM56.8706 6.02447C48.8633 7.8324 44.5749 11.6071 40.2028 15.2297C35.8723 18.8179 31.402 22.3178 22.8951 24.0192L23.2874 25.9804C32.2798 24.1818 37.0593 20.4317 41.4788 16.7698C45.8567 13.1424 49.8184 9.6671 57.3111 7.97536L56.8706 6.02447ZM22.8951 24.0192C16.6197 25.2744 12.1453 25.0462 9.0138 24.0213C5.91223 23.0062 4.08579 21.1982 3.07635 19.1567C2.05312 17.0873 1.837 14.7076 2.10538 12.5516C2.37624 10.3757 3.12271 8.56295 3.8732 7.62445L2.31121 6.37538C1.26241 7.68692 0.421677 9.8867 0.120696 12.3045C-0.18277 14.7423 0.0446175 17.5376 1.28354 20.0432C2.53625 22.5766 4.79057 24.7435 8.39169 25.9221C11.9629 27.0909 16.8131 27.2753 23.2874 25.9804L22.8951 24.0192ZM3.8732 7.62445C5.38592 5.73277 7.46319 4.04093 9.93396 3.31046C12.3674 2.59105 15.2831 2.77232 18.5956 4.79141C21.94 6.82996 25.7061 10.7563 29.7075 17.5616C33.7044 24.3591 37.9025 33.9715 42.1385 47.3028L44.0446 46.6971C39.7808 33.2785 35.5287 23.516 31.4316 16.5479C27.3391 9.58762 23.3673 5.35767 19.6365 3.08365C15.8739 0.79018 12.377 0.502621 9.36694 1.39253C6.39426 2.27138 3.99721 4.26701 2.31121 6.37538L3.8732 7.62445Z"
+                      fill="#A133FF"
+                    />
+                  </svg>
+                  <span class="text-[#a133ff] text-[13.1333px] font-normal leading-[1.15] text-center -mt-1">
+                    Draw your<br />symbol here
+                  </span>
+                </div>
+
+                <canvas
+                  ref={canvasRef}
+                  onPointerDown={onPointerDown}
+                  onPointerMove={onPointerMove}
+                  onPointerUp={onPointerUp}
+                  onPointerCancel={onPointerUp}
+                  class="w-full h-full touch-none cursor-crosshair"
+                />
+              </div>
             </div>
 
-            {/* Exact official 788x308 P [female symbol O 5% opacity] WA SVG at [391, 280, 739, 288] */}
-            <svg
-              data-donate-enter
-              class="hidden md:block absolute left-[391px] top-[280px] w-[739px] h-[288px] z-0 select-none pointer-events-none will-change-transform"
-              viewBox="0 0 788 308"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M666.608 117.057H716.713L691.529 44.4885L666.608 117.057ZM728.787 155.877H654.552L645.444 182.921H595.339L662.59 4.29968H720.469L788 182.921H737.878L728.77 155.877H728.787Z"
-                fill="#A133FF"
-              />
-              <path
-                d="M83.3436 43.1372H46.0856V83.3085H83.3436C95.6635 83.3085 104.789 75.5515 104.789 63.4949C104.789 51.4382 95.6811 43.1372 83.3436 43.1372ZM0 4.29968H89.5036C129.71 4.29968 151.682 31.3438 151.682 63.7581C151.682 96.1725 129.71 122.409 89.5036 122.409H46.0856V182.938H0V4.29968Z"
-                fill="#A133FF"
-              />
-              <path
-                d="M581.089 4.29968L541.655 122.778L511.276 4.29968H475.141L444.763 122.778L405.329 4.29968H355.224L422.475 182.921H465.77L493.2 69.5671L520.648 182.921H563.943L631.193 4.29968H581.089Z"
-                fill="#A133FF"
-              />
-              <path
-                d="M211.123 96.348C211.123 64.7234 231.85 42.6283 261.509 42.6283C291.168 42.6283 311.894 64.7234 311.894 96.348C311.894 127.973 291.168 150.068 261.509 150.068C231.85 150.068 211.123 127.973 211.123 96.348ZM360.98 96.348C360.98 40.6101 319.984 6.10352e-05 261.526 6.10352e-05C203.068 6.10352e-05 162.405 40.6277 162.405 96.348C162.405 145.206 193.767 182.816 241.484 191.029V228.743H201.173V269.862H241.484V307.647H282.621V269.862H322.213V228.743H282.621V190.836C329.619 182.219 360.98 144.82 360.98 96.348Z"
-                fill="#A133FF"
-                fill-opacity="0.05"
-              />
-            </svg>
-
-            {/* Mobile-only centered Venus symbol (<768px) */}
-            <svg
-              data-donate-enter
-              class="block md:hidden absolute left-1/2 -translate-x-1/2 top-[210px] w-[240px] h-[360px] z-0 select-none pointer-events-none will-change-transform"
-              viewBox="160 0 205 310"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M211.123 96.348C211.123 64.7234 231.85 42.6283 261.509 42.6283C291.168 42.6283 311.894 64.7234 311.894 96.348C311.894 127.973 291.168 150.068 261.509 150.068C231.85 150.068 211.123 127.973 211.123 96.348ZM360.98 96.348C360.98 40.6101 319.984 6.10352e-05 261.526 6.10352e-05C203.068 6.10352e-05 162.405 40.6277 162.405 96.348C162.405 145.206 193.767 182.816 241.484 191.029V228.743H201.173V269.862H241.484V307.647H282.621V269.862H322.213V228.743H282.621V190.836C329.619 182.219 360.98 144.82 360.98 96.348Z"
-                fill="#A133FF"
-                fill-opacity="0.06"
-              />
-            </svg>
-
-            {/* Exact 390x488 transparent canvas at [438, 167] on desktop, centered on mobile */}
-            <div class="absolute left-1/2 -translate-x-1/2 top-[110px] w-[320px] h-[400px] md:left-[438px] md:translate-x-0 md:top-[167px] md:w-[390px] md:h-[488px] z-10">
-              <canvas
-                ref={canvasRef}
-                onPointerDown={onPointerDown}
-                onPointerMove={onPointerMove}
-                onPointerUp={onPointerUp}
-                onPointerCancel={onPointerUp}
-                class="w-full h-full touch-none cursor-crosshair"
-              />
-            </div>
-
-            {/* Exact DrawControl bottom toolbar: stacked full-width on mobile, [526, 758, 469, 53] on desktop */}
-            <div class="fixed left-0 right-0 bottom-0 md:absolute md:left-[526px] md:right-auto md:top-[758px] md:bottom-auto z-30 grid grid-cols-1 md:grid-cols-[53px_182px_182px_52px] w-full md:w-[469px] md:h-[53px] bg-white border-t border-black/10 md:border-t-0">
+            {/* Exact DrawControl bottom toolbar: compact 1-row on <1024px, [526, 758, 469, 53] on desktop */}
+            <div class="relative shrink-0 lg:absolute lg:left-[526px] lg:top-[758px] z-30 grid grid-cols-[44px_1fr_1fr_44px] lg:grid-cols-[53px_182px_182px_52px] w-full max-w-[469px] lg:w-[469px] h-[48px] lg:h-[53px] bg-white border border-black/10 lg:border-0">
               {/* Reset */}
               <button
                 type="button"
@@ -659,7 +684,7 @@ export function DonateCreatePage() {
                 <RotateCcw class="w-[13px] h-[13px] text-[#242424]" />
               </button>
 
-              {/* BRUSH selector — exact 182x53 cell with 88x38 official swatch PNG */}
+              {/* BRUSH selector — exact 182x53 cell on desktop, fluid on mobile */}
               <div class="relative h-full border-r border-black/10">
                 <button
                   type="button"
@@ -667,7 +692,7 @@ export function DonateCreatePage() {
                     setIsEraser(false)
                     setBrushMenuOpen((prev) => !prev)
                   }}
-                  class="w-full h-full pl-[16px] pr-[10px] flex items-center justify-between text-[11.25px] font-normal uppercase tracking-[0.04em] cursor-pointer transition-colors"
+                  class="w-full h-full px-2.5 sm:px-3 lg:pl-[16px] lg:pr-[10px] flex items-center justify-between gap-1 text-[10px] sm:text-[11.25px] font-normal uppercase tracking-[0.04em] cursor-pointer transition-colors"
                   classList={{
                     'bg-[#f6ebff]': brushMenuOpen() || !isEraser(),
                     'bg-white': isEraser() && !brushMenuOpen(),
@@ -677,7 +702,7 @@ export function DonateCreatePage() {
                   <img
                     src={activeBrushMeta().image}
                     alt={activeBrushMeta().label}
-                    class="w-[88px] h-[38px] object-contain"
+                    class="w-[56px] sm:w-[72px] lg:w-[88px] h-[30px] lg:h-[38px] object-contain"
                   />
                 </button>
 
@@ -692,7 +717,7 @@ export function DonateCreatePage() {
                             setIsEraser(false)
                             setBrushMenuOpen(false)
                           }}
-                          class="w-full h-[53px] pl-[16px] pr-[10px] flex items-center justify-between border-b border-black/10 last:border-b-0 hover:bg-[#f6ebff] cursor-pointer"
+                          class="w-full h-[48px] lg:h-[53px] px-2.5 sm:px-3 lg:pl-[16px] lg:pr-[10px] flex items-center justify-between border-b border-black/10 last:border-b-0 hover:bg-[#f6ebff] cursor-pointer"
                           classList={{ 'bg-[#f6ebff]/60': brushKind() === opt.id }}
                         >
                           <span class="text-[10px] font-semibold uppercase tracking-[0.04em] text-[#6b6b6b]">
@@ -701,7 +726,7 @@ export function DonateCreatePage() {
                           <img
                             src={opt.image}
                             alt={opt.label}
-                            class="w-[88px] h-[38px] object-contain"
+                            class="w-[56px] sm:w-[72px] lg:w-[88px] h-[30px] lg:h-[38px] object-contain"
                           />
                         </button>
                       )}
@@ -710,9 +735,9 @@ export function DonateCreatePage() {
                 </Show>
               </div>
 
-              {/* WEIGHT slider — exact 182x53 cell */}
-              <div class="h-full px-[16px] flex items-center justify-between gap-2 border-r border-black/10">
-                <span class="text-[11.25px] font-normal uppercase tracking-[0.04em]">
+              {/* WEIGHT slider — exact 182x53 cell on desktop, fluid on mobile */}
+              <div class="h-full px-2.5 sm:px-3 lg:px-[16px] flex items-center justify-between gap-1.5 sm:gap-2 border-r border-black/10">
+                <span class="text-[10px] sm:text-[11.25px] font-normal uppercase tracking-[0.04em] shrink-0">
                   WEIGHT
                 </span>
                 <input
@@ -721,7 +746,7 @@ export function DonateCreatePage() {
                   max="25"
                   value={weight()}
                   onInput={(e) => setWeight(Number(e.currentTarget.value))}
-                  class="w-[78px] accent-[#000000] cursor-pointer"
+                  class="w-full max-w-[78px] min-w-[44px] accent-[#000000] cursor-pointer"
                   aria-label="Brush weight"
                 />
               </div>
@@ -747,13 +772,13 @@ export function DonateCreatePage() {
       <Show when={step() === 2}>
         <main
           ref={stageRef}
-          class="relative flex-1 flex flex-col items-center justify-center px-6 pb-20 will-change-transform select-none"
+          class="relative flex-1 flex flex-col items-center justify-center px-4 sm:px-6 py-6 lg:pb-20 will-change-transform select-none"
         >
           <div class="flex flex-col items-center text-center uppercase font-extrabold italic text-[#a133ff] leading-[0.88] tracking-[-0.02em]">
-            <div class="flex items-center justify-center gap-4 sm:gap-6 text-[52px] sm:text-[96px] lg:text-[116px]">
+            <div class="flex items-center justify-center gap-2 sm:gap-5 text-[clamp(2.25rem,9.5vw,3.5rem)] sm:text-[72px] lg:text-[116px]">
               <span>I,(</span>
-              <div class="flex flex-col items-center not-italic font-normal tracking-normal px-2 sm:px-4">
-                <span class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.08em] text-[#242424] mb-2">
+              <div class="flex flex-col items-center not-italic font-normal tracking-normal px-1 sm:px-4">
+                <span class="text-[9px] sm:text-[11px] font-semibold uppercase tracking-[0.08em] text-[#242424] mb-1.5 sm:mb-2 whitespace-nowrap">
                   ADD YOUR NAME TO THE PROTEST
                 </span>
                 <input
@@ -762,23 +787,23 @@ export function DonateCreatePage() {
                   placeholder={isAnonymous() ? 'Anonymous' : 'Sign your name'}
                   value={donorName()}
                   onInput={(e) => setDonorName(e.currentTarget.value)}
-                  class="w-[200px] sm:w-[280px] bg-transparent border-b border-black/25 pb-1.5 text-center text-[16px] sm:text-[20px] font-semibold italic text-[#242424] placeholder:text-[#b7b6b4] focus:outline-none focus:border-[#a133ff]"
+                  class="w-[140px] sm:w-[240px] lg:w-[280px] bg-transparent border-b border-black/25 pb-1.5 text-center text-[15px] sm:text-[20px] font-semibold italic text-[#242424] placeholder:text-[#b7b6b4] focus:outline-none focus:border-[#a133ff]"
                 />
               </div>
               <span>)</span>
             </div>
-            <div class="text-[52px] sm:text-[96px] lg:text-[116px]">PLEDGE TO STAND</div>
-            <div class="text-[52px] sm:text-[96px] lg:text-[116px]">AGAINST WOMEN</div>
-            <div class="text-[52px] sm:text-[96px] lg:text-[116px]">ABUSE IN SA.</div>
+            <div class="text-[clamp(2.25rem,9.5vw,3.5rem)] sm:text-[72px] lg:text-[116px]">PLEDGE TO STAND</div>
+            <div class="text-[clamp(2.25rem,9.5vw,3.5rem)] sm:text-[72px] lg:text-[116px]">AGAINST WOMEN</div>
+            <div class="text-[clamp(2.25rem,9.5vw,3.5rem)] sm:text-[72px] lg:text-[116px]">ABUSE IN SA.</div>
           </div>
 
-          <div class="absolute bottom-[42px] right-[220px] z-20 flex flex-col items-end gap-1">
-            <label class="flex items-center gap-2.5 text-[11px] sm:text-[12px] text-[#242424] cursor-pointer">
+          <div class="relative mt-8 px-2 flex flex-col items-center text-center gap-1 lg:absolute lg:bottom-[42px] lg:right-[220px] lg:items-end lg:text-right lg:mt-0 lg:px-0 z-20">
+            <label class="flex items-start sm:items-center gap-2.5 text-[11px] sm:text-[12px] text-[#242424] cursor-pointer text-left">
               <input
                 type="checkbox"
                 checked={pledgeAccepted()}
                 onChange={(e) => setPledgeAccepted(e.currentTarget.checked)}
-                class="accent-[#a133ff] w-3.5 h-3.5 shrink-0"
+                class="accent-[#a133ff] w-3.5 h-3.5 shrink-0 mt-0.5 sm:mt-0"
               />
               <span>
                 By choosing to sign my name, I accept POWA&apos;s{' '}
@@ -807,7 +832,7 @@ export function DonateCreatePage() {
       <Show when={step() === 3}>
         <main
           ref={stageRef}
-          class="relative flex-1 flex items-center justify-center px-6 lg:pl-[280px] lg:pr-12 pb-24 will-change-transform"
+          class="relative flex-1 flex items-start lg:items-center justify-center px-4 sm:px-6 lg:pl-[280px] lg:pr-12 pt-4 pb-6 lg:pb-24 will-change-transform"
         >
           <div class="w-full max-w-[920px] flex flex-col lg:flex-row items-start justify-between gap-10">
             {/* Left / Center Copy & Presets */}
@@ -974,7 +999,7 @@ export function DonateCreatePage() {
 
       {/* STEP 04 — SHARE YOUR SYMBOL (CongratulationsScreen) */}
       <Show when={step() === 4}>
-        <main ref={stageRef} class="relative flex-1 flex flex-col items-center justify-center px-6 pb-24 text-center will-change-transform">
+        <main ref={stageRef} class="relative flex-1 flex flex-col items-center justify-center px-4 sm:px-6 py-8 lg:pb-24 text-center will-change-transform">
           <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-[#242424]">
             <Check class="w-4 h-4 text-[#a133ff]" />
             <span>Terkonfirmasi · {txCode()}</span>
@@ -1010,9 +1035,9 @@ export function DonateCreatePage() {
         </main>
       </Show>
 
-        {/* Bottom Right NEXT STEP Button (exact 137x46 @ bottom 38px right 45px) */}
+        {/* Bottom Right NEXT STEP Button (exact 137x46 @ bottom 38px right 45px on desktop, in-flow full-width on <1024px) */}
         <Show when={step() < 4}>
-          <div class="absolute bottom-[38px] right-[45px] z-30">
+          <div class="relative shrink-0 w-full max-w-[469px] mx-auto px-4 pb-4 pt-1 flex justify-end lg:w-auto lg:max-w-none lg:mx-0 lg:p-0 lg:absolute lg:bottom-[38px] lg:right-[45px] z-30">
             <button
               ref={nextBtnRef}
               type="button"
@@ -1027,7 +1052,7 @@ export function DonateCreatePage() {
                 }
                 handleNextStep()
               }}
-              class="min-w-[137px] h-[46px] px-6 rounded-[56.25px] text-[13.1333px] font-semibold uppercase tracking-[0.08em] transition-colors duration-200 whitespace-nowrap"
+              class="w-full lg:w-auto min-w-[137px] h-[46px] px-6 rounded-[56.25px] text-[13.1333px] font-semibold uppercase tracking-[0.08em] transition-colors duration-200 whitespace-nowrap"
               classList={{
                 'bg-[#a133ff] hover:bg-[#b35efd] text-white cursor-pointer':
                   !(step() === 1 && !hasDrawing()),
