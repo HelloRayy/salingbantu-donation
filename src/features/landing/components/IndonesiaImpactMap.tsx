@@ -10,9 +10,10 @@ const locationToAngles = (lat: number, lng: number): [number, number] => [
   (lat * Math.PI) / 180,
 ]
 
-// Static camera locked straight onto Indonesia (115°E centered on Kalimantan & Nusantara)
-const [INDONESIA_PHI] = locationToAngles(-1.8, 115)
-const INDONESIA_THETA = -0.2
+// Static camera locked dead-center onto Indonesia (116°E) and tilted up (-0.44 rad)
+// so Sumatra -> Kalimantan -> Papua sit cleanly in the visible upper Half-Earth dome.
+const [INDONESIA_PHI] = locationToAngles(-1.8, 116)
+const INDONESIA_THETA = -0.44
 
 // Target hub: Kalimantan
 const KALIMANTAN_TARGET: [number, number] = [-1.4, 114.2]
@@ -47,17 +48,17 @@ const DONATION_STREAMS: DonationStream[] = [
 ]
 
 const INDONESIA_MARKERS: Marker[] = [
-  // Destination hub: Kalimantan (larger glowing emerald marker)
+  // Destination hub: Kalimantan
   {
     location: KALIMANTAN_TARGET,
-    size: 0.115,
+    size: 0.068,
     color: [31 / 255, 236 / 255, 129 / 255],
     id: 'kalimantan-hub',
   },
   // Origin markers across Indonesia
   ...DONATION_STREAMS.map((s) => ({
     location: s.from,
-    size: 0.048,
+    size: 0.028,
     color: [4 / 255, 93 / 255, 54 / 255] as [number, number, number],
     id: s.id,
   })),
@@ -115,8 +116,8 @@ export function IndonesiaImpactMap(_props: IndonesiaImpactMapProps) {
       globe?.destroy()
       globe = createGlobe(canvasRef, {
         devicePixelRatio: dpr,
-        width: size * dpr,
-        height: size * dpr,
+        width: size,
+        height: size,
         phi: INDONESIA_PHI,
         theta: INDONESIA_THETA,
         dark: 0,
@@ -127,8 +128,8 @@ export function IndonesiaImpactMap(_props: IndonesiaImpactMapProps) {
         markerColor: [4 / 255, 93 / 255, 54 / 255],
         glowColor: [0.97, 0.97, 0.96],
         arcColor: [4 / 255, 93 / 255, 54 / 255],
-        arcWidth: 0.85,
-        arcHeight: 0.28,
+        arcWidth: 0.28,
+        arcHeight: 0.16,
         scale: 1.08,
         opacity: 0.98,
         markers: INDONESIA_MARKERS,
