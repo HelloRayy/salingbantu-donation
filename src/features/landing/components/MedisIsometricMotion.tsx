@@ -152,7 +152,6 @@ export function MedisIsometricMotion() {
     const shStretcher = el('path', { class: 'cast', opacity: '0' }, gShadows)
     const shOxy = el('path', { class: 'cast', opacity: '0' }, gShadows)
     const shKit = el('path', { class: 'cast', opacity: '0' }, gShadows)
-    const shMask = el('path', { class: 'cast', opacity: '0' }, gShadows)
 
     const fxStretcher = iso.echo(
       el('g', {}, gOutside),
@@ -190,19 +189,6 @@ export function MedisIsometricMotion() {
         right: el('path', { class: 'o g2' }, g),
         handle: el('path', { class: 'o g3' }, g),
         cross: el('path', { class: 'k med' }, g),
-      }),
-      { shutter: 90, spacing: 2 },
-    )
-
-    const fxMask = iso.echo(
-      el('g', {}, gOutside),
-      (g) => ({
-        straps: el('path', { class: 'd' }, g),
-        top: el('path', { class: 'o paper' }, g),
-        front: el('path', { class: 'o g1' }, g),
-        right: el('path', { class: 'o g2' }, g),
-        clip: el('path', { class: 'k med-soft' }, g),
-        pleats: el('path', { class: 'd' }, g),
       }),
       { shutter: 90, spacing: 2 },
     )
@@ -440,44 +426,6 @@ export function MedisIsometricMotion() {
       L.cross.setAttribute('d', [c1, c2].filter((c) => c.length >= 3).map((c) => pathOf(c.map(P))).join(' '))
     }
 
-    function drawMask(
-      L: { straps: SVGElement; top: SVGElement; front: SVGElement; right: SVGElement; clip: SVGElement; pleats: SVGElement },
-      x: number,
-      y: number,
-      z: number,
-      zClip: number,
-    ) {
-      if (z < -40) {
-        L.straps.setAttribute('d', '')
-        L.top.setAttribute('d', '')
-        L.front.setAttribute('d', '')
-        L.right.setAttribute('d', '')
-        L.clip.setAttribute('d', '')
-        L.pleats.setAttribute('d', '')
-        return
-      }
-      const W = 34
-      const D = 24
-      const H = 14
-      const x1 = x + W
-      const y1 = y + D
-      const z1 = z + H
-      const sL = clipZ([[x, y + 5, z + 7], [x - 8, y + 8, z + 7], [x - 8, y + D - 8, z + 7], [x, y + D - 5, z + 7]], zClip)
-      const sR = clipZ([[x1, y + 5, z + 7], [x1 + 8, y + 8, z + 7], [x1 + 8, y + D - 8, z + 7], [x1, y + D - 5, z + 7]], zClip)
-      L.straps.setAttribute('d', [sL, sR].filter((s) => s.length >= 2).map((s) => pathOf(s.map(P), false)).join(' '))
-      const fT = clipZ([[x, y, z1], [x1, y, z1], [x1, y1, z1], [x, y1, z1]], zClip)
-      const fF = clipZ([[x, y, z1], [x1, y, z1], [x1, y, z], [x, y, z]], zClip)
-      const fR = clipZ([[x1, y, z1], [x1, y1, z1], [x1, y1, z], [x1, y, z]], zClip)
-      L.top.setAttribute('d', fT.length >= 3 ? pathOf(fT.map(P)) : '')
-      L.front.setAttribute('d', fF.length >= 3 ? pathOf(fF.map(P)) : '')
-      L.right.setAttribute('d', fR.length >= 3 ? pathOf(fR.map(P)) : '')
-      const nc = clipZ([[x + 8, y + 3, z1], [x + 26, y + 3, z1], [x + 26, y + 7, z1], [x + 8, y + 7, z1]], zClip)
-      L.clip.setAttribute('d', nc.length >= 3 ? pathOf(nc.map(P)) : '')
-      const p1 = clipZ([[x + 4, y + 12, z1], [x + 30, y + 12, z1]], zClip)
-      const p2 = clipZ([[x + 4, y + 18, z1], [x + 30, y + 18, z1]], zClip)
-      L.pleats.setAttribute('d', [p1, p2].filter((p) => p.length >= 2).map((p) => pathOf(p.map(P), false)).join(' '))
-    }
-
     function updateShadow(elPath: SVGElement, x: number, y: number, w: number, d: number, op: number) {
       if (op <= 0.01) {
         elPath.setAttribute('opacity', '0')
@@ -510,21 +458,17 @@ export function MedisIsometricMotion() {
       const mPose = (tt: number) => dropPose(tt, -82, -26, 0.0)
       const oPose = (tt: number) => dropPose(tt, 14, -84, 0.05)
       const kPose = (tt: number) => dropPose(tt, 74, -18, 0.1)
-      const maskPose = (tt: number) => dropPose(tt, -78, 36, 0.14)
 
       const mp = mPose(t)
       const op = oPose(t)
       const kp = kPose(t)
-      const mkp = maskPose(t)
       updateShadow(shStretcher, mp.x, mp.y, 56, 26, mp.shadowOp)
       updateShadow(shOxy, op.x - 14, op.y - 14, 28, 28, op.shadowOp)
       updateShadow(shKit, kp.x, kp.y, 38, 28, kp.shadowOp)
-      updateShadow(shMask, mkp.x, mkp.y, 34, 24, mkp.shadowOp)
 
       const sM = winD ? travel([P([mPose(t - winD / 2).x, mPose(t - winD / 2).y, mPose(t - winD / 2).z])], [P([mPose(t + winD / 2).x, mPose(t + winD / 2).y, mPose(t + winD / 2).z])], ppu) : 0
       const sO = winD ? travel([P([oPose(t - winD / 2).x, oPose(t - winD / 2).y, oPose(t - winD / 2).z])], [P([oPose(t + winD / 2).x, oPose(t + winD / 2).y, oPose(t + winD / 2).z])], ppu) : 0
       const sK = winD ? travel([P([kPose(t - winD / 2).x, kPose(t - winD / 2).y, kPose(t - winD / 2).z])], [P([kPose(t + winD / 2).x, kPose(t + winD / 2).y, kPose(t + winD / 2).z])], ppu) : 0
-      const sMk = winD ? travel([P([maskPose(t - winD / 2).x, maskPose(t - winD / 2).y, maskPose(t - winD / 2).z])], [P([maskPose(t + winD / 2).x, maskPose(t + winD / 2).y, maskPose(t + winD / 2).z])], ppu) : 0
 
       fxStretcher.paint((hand, u) => {
         const s = mPose(t + u * winD)
@@ -538,10 +482,6 @@ export function MedisIsometricMotion() {
         const s = kPose(t + u * winD)
         drawMedKit(hand, s.x, s.y, s.z, s.outside ? -10 : BZ1 - 2)
       }, sK)
-      fxMask.paint((hand, u) => {
-        const s = maskPose(t + u * winD)
-        drawMask(hand, s.x, s.y, s.z, s.outside ? -10 : BZ1 - 2)
-      }, sMk)
     }
 
     const tl = gsap.timeline({
@@ -581,7 +521,7 @@ export function MedisIsometricMotion() {
   return (
     <figure
       ref={figureEl}
-      class="iso-panel w-[300px] sm:w-[360px] aspect-square mx-auto relative z-[2]"
+      class="iso-panel w-[320px] sm:w-[400px] aspect-square mx-auto relative z-[2]"
     >
       <svg
         ref={svgEl}

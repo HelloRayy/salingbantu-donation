@@ -1,25 +1,26 @@
 .iso-panel {
-  --paper: #ffffff;
-  --ink: #242826;
-  --g1: #f3f1ed;
-  --g2: #e5e2dc;
-  --g3: #d2cec6;
-  --hole: #3a3f3c;
-  --cast: rgba(17, 17, 17, 0.14);
-  --shadow-box: rgba(17, 17, 17, 0.14);
+  --paper: #fbfbfd;
+  --ink: rgba(29, 29, 31, 0.16);
+  --ink-detail: rgba(29, 29, 31, 0.22);
+  --g1: #e5e5ea;
+  --g2: #d1d1d6;
+  --g3: #aeaeb2;
+  --hole: #c7c7cc;
+  --cast: rgba(0, 0, 0, 0.11);
+  --shadow-box: rgba(0, 0, 0, 0.09);
   --med: #e11d48;
-  --med-soft: #ffe4e8;
-  --oxy: #045d36;
-  --oxy-soft: #dcfce7;
-  --cash: #0ea65b;
-  --cash-soft: #ccf85e;
-  --wheel: #2c312e;
+  --med-soft: #fbd5de;
+  --oxy: #0a84ff;
+  --oxy-soft: #dceeff;
+  --cash: #30d158;
+  --cash-soft: #d8f8e0;
+  --wheel: #1d1d1f;
   --k: 1;
-  background: #faf9f7;
-  border-radius: 24px;
-  overflow: hidden;
-  border: 1px solid rgba(17, 17, 17, 0.08);
-  box-shadow: 0 20px 50px -12px rgba(17, 17, 17, 0.08), 0 2px 8px rgba(17, 17, 17, 0.04);
+  background: transparent;
+  border-radius: 0;
+  overflow: visible;
+  border: 0;
+  box-shadow: none;
 }
 
 .iso-panel svg {
@@ -40,9 +41,9 @@
   stroke-linecap: round;
 }
 
-.iso-panel .o { stroke: var(--ink); stroke-width: calc(1.75px * var(--k)); }
-.iso-panel .d { stroke: var(--ink); stroke-width: calc(1.25px * var(--k)); fill: none; }
-.iso-panel .k { stroke: var(--ink); stroke-width: calc(1.35px * var(--k)); }
+.iso-panel .o { stroke: var(--ink); stroke-width: calc(1px * var(--k)); }
+.iso-panel .d { stroke: var(--ink-detail); stroke-width: calc(1px * var(--k)); fill: none; }
+.iso-panel .k { stroke: var(--ink); stroke-width: calc(1px * var(--k)); }
 .iso-panel .ink { fill: var(--shadow-box); }
 .iso-panel .hole { fill: var(--hole); }
 .iso-panel .paper { fill: var(--paper); }
