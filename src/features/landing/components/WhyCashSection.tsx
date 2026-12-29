@@ -14,47 +14,47 @@ interface PillarItem {
 
 const PILLARS: PillarItem[] = [
   {
-    word: 'sederhana',
-    title: 'Tanpa Perantara',
+    word: 'masker N95',
+    title: 'Masker Medis N95 & Obat ISPA',
     description:
-      'Donasi uang lewat QRIS langsung tercatat di buku kas publik dan disalurkan ke tim lapangan tanpa potongan operasional tersembunyi.',
-    stat: '94%',
-    caption: 'Dana dari program utama langsung diterima warga terdampak',
-    shortLabel: 'Dana langsung ke warga',
-    location: 'Lubuk Sikaping · Sumatra Barat',
-    image: '/assets/powa/hero.jpeg',
+      'Uang dari Donatur dibelanjakan langsung menjadi Paket Bantuan Lapangan berupa masker medis N95, inhaler, dan obat ISPA bagi warga terdampak kabut asap.',
+    stat: 'Rp 50rb',
+    caption: 'Melindungi 10 warga di Titik Operasi dan tercatat di Kabar Lapangan',
+    shortLabel: 'Masker N95 & obat ISPA',
+    location: 'Palangka Raya · Titik Operasi',
+    image: '/assets/powa/gallery-2.jpg',
   },
   {
-    word: 'lebih cepat',
-    title: 'Distribusi Kilat',
+    word: 'oksigen darurat',
+    title: 'Tabung Oksigen & Pos Napas',
     description:
-      'Bantuan uang memangkas antrean logistik barang sehingga air bersih, makanan hangat, dan obat-obatan bisa dibeli langsung di sekitar titik bencana.',
-    stat: '< 24j',
-    caption: 'Rata-rata pencairan dana ke pos tanggap darurat prioritas',
-    shortLabel: 'Pencairan darurat',
-    location: 'Agam · Sumatra Barat',
+      'Dana disalurkan untuk pengisian ulang tabung oksigen medis serta alat bantu napas darurat bagi balita, lansia, dan regu pemadam di garis depan.',
+    stat: 'Rp 150rb',
+    caption: '1x pengisian tabung oksigen darurat di pos kesehatan lapangan',
+    shortLabel: 'Tabung oksigen darurat',
+    location: 'Ketapang · Titik Operasi',
     image: '/assets/powa/gallery-1.jpg',
   },
   {
-    word: 'terbuka',
-    title: 'Bukti Lapangan',
+    word: 'pompa gambut',
+    title: 'Peralatan Pompa Sekat Gambut',
     description:
-      'Setiap pengeluaran wajib disertai nominal, tanggal, tujuan, dan foto bukti distribusi yang langsung tampil di halaman transparansi.',
-    stat: '100%',
-    caption: 'Laporan penyaluran dilengkapi dokumentasi foto terverifikasi',
-    shortLabel: 'Bukti penyaluran terbuka',
-    location: 'Pasaman Barat · Sumatra Barat',
+      'Setiap Penyaluran Dana membiayai selang tekanan tinggi dan bahan bakar pompa untuk membasahi lahan gambut kering agar titik api berhenti menyebar.',
+    stat: 'Rp 350rb',
+    caption: 'Dukungan operasional pompa pembasahan lahan gambut aktif',
+    shortLabel: 'Pompa sekat gambut',
+    location: 'Kubu Raya · Titik Operasi',
     image: '/assets/powa/gallery-4.jpg',
   },
   {
-    word: 'berlipat',
-    title: 'Ekonomi Lokal',
+    word: 'bibit endemik',
+    title: 'Bibit Endemik & Evakuasi Satwa',
     description:
-      'Dana yang dibelanjakan langsung di warung dan pasar sekitar lokasi bencana ikut memulihkan penghasilan warga setempat lebih cepat.',
-    stat: '2.5x',
-    caption: 'Efek perputaran ekonomi lokal di wilayah pascabencana',
-    shortLabel: 'Penggerak ekonomi lokal',
-    location: 'Padang Panjang · Sumatra Barat',
+      'Pascapemadaman, dana digunakan untuk pembibitan pohon endemik Kalimantan serta perlengkapan evakuasi satwa liar yang terjebak kabut asap.',
+    stat: 'Rp 100rb',
+    caption: 'Menanam 5 bibit pohon endemik dan pakan evakuasi satwa',
+    shortLabel: 'Bibit & evakuasi satwa',
+    location: 'Tanjung Puting · Titik Operasi',
     image: '/assets/powa/gallery-5.jpg',
   },
 ]
@@ -114,10 +114,10 @@ export function WhyCashSection() {
         <div class="flex items-end justify-between gap-4 mb-8 sm:mb-10">
           <div>
             <p class="text-[13px] font-semibold tracking-[-0.01em] text-[#045d36]">
-              Kenapa donasi uang?
+              Paket Bantuan Lapangan
             </p>
             <h2 class="mt-1.5 font-bold text-[clamp(1.85rem,3.6vw,2.75rem)] leading-[1.08] tracking-[-0.03em] text-[#111111]">
-              Penyaluran dana yang{' '}
+              Dari uang Anda, wujudkan{' '}
               <span class="text-[#045d36]">{current().word}</span>
             </h2>
           </div>
@@ -126,7 +126,7 @@ export function WhyCashSection() {
             <button
               type="button"
               onClick={handlePrev}
-              aria-label="Pilar sebelumnya"
+              aria-label="Paket bantuan sebelumnya"
               class="w-10 h-10 rounded-full bg-[#f6f4f2] hover:bg-[#eae7e2] active:scale-[0.94] text-[#111111] flex items-center justify-center transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#045d36] focus-visible:outline-offset-2"
             >
               <ArrowLeft class="w-4 h-4" />
@@ -134,7 +134,7 @@ export function WhyCashSection() {
             <button
               type="button"
               onClick={handleNext}
-              aria-label="Pilar berikutnya"
+              aria-label="Paket bantuan berikutnya"
               class="w-10 h-10 rounded-full bg-[#f6f4f2] hover:bg-[#eae7e2] active:scale-[0.94] text-[#111111] flex items-center justify-center transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#045d36] focus-visible:outline-offset-2"
             >
               <ArrowRight class="w-4 h-4" />
