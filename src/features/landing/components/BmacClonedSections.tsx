@@ -11,15 +11,16 @@ export function BmacClonedSections() {
       {/* Smooth vertical color bridge from Globe (#ffffff) to BMAC (#faf9f7) */}
       <div
         aria-hidden="true"
-        class="h-20 sm:h-28 w-full pointer-events-none"
+        class="h-28 sm:h-36 w-full pointer-events-none"
         style={{
-          background: 'linear-gradient(180deg, #ffffff 0%, #faf9f7 100%)',
+          background:
+            'linear-gradient(180deg, #ffffff 0%, #fdfcfb 45%, #faf9f7 100%)',
         }}
       />
 
       {/* Card 1: Penyaluran Medis (Clean Seamless Isometric Motion) */}
-      <div class="px-5 sm:px-8 mb-6 sm:mb-8">
-        <div class="max-w-[1128px] mx-auto bg-white rounded-[24px] sm:rounded-[40px] pt-10 sm:pt-16 pb-10 sm:pb-14 px-5 sm:px-12 text-center border border-black/[0.04]">
+      <div class="px-5 sm:px-8 mb-6 sm:mb-8 overflow-visible">
+        <div class="max-w-[1128px] mx-auto bg-white rounded-[24px] sm:rounded-[40px] pt-10 sm:pt-16 pb-10 sm:pb-14 px-5 sm:px-12 text-center border border-black/[0.04] overflow-visible">
           <p class="text-[12px] sm:text-[13px] font-bold tracking-[0.14em] uppercase text-[#e11d48]">
             PENYALURAN MEDIS
           </p>

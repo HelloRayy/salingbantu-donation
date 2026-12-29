@@ -65,6 +65,9 @@ const LOCKED_CFG = {
   dropSpread: 100,
   dropHeight: 72,
   loopDuration: 4,
+  scale: 1,
+  offsetX: 0,
+  offsetY: 0,
 }
 
 export function MedisIsometricMotion() {
@@ -573,11 +576,15 @@ export function MedisIsometricMotion() {
     <>
       <figure
         ref={figureEl}
-        class="iso-panel w-[320px] sm:w-[400px] aspect-square mx-auto relative z-[2]"
+        style={{
+          transform: `translate(${cfg().offsetX}px, ${cfg().offsetY}px) scale(${cfg().scale})`,
+        }}
+        class="iso-panel w-[320px] sm:w-[400px] aspect-square mx-auto relative z-[2] origin-center transition-transform duration-150 ease-out overflow-visible"
       >
         <svg
           ref={svgEl}
           viewBox="0 0 380 380"
+          class="overflow-visible"
           role="img"
           aria-label="Animasi isometrik lima uang masuk kardus lalu keluar tandu, tabung oksigen troli, dan kotak P3K"
         />
@@ -715,6 +722,56 @@ export function MedisIsometricMotion() {
                   class="w-full accent-[#045d36] cursor-pointer"
                 />
               </label>
+
+              <label class="block">
+                <div class="flex justify-between font-semibold mb-0.5">
+                  <span>Size / Scale</span>
+                  <span class="text-[#045d36] tabular-nums">{cfg().scale.toFixed(2)}x</span>
+                </div>
+                <input
+                  type="range"
+                  min="0.6"
+                  max="1.8"
+                  step="0.05"
+                  value={cfg().scale}
+                  onInput={(e) => updateCfg('scale', Number(e.currentTarget.value))}
+                  class="w-full accent-[#045d36] cursor-pointer"
+                />
+              </label>
+
+              <div class="grid grid-cols-2 gap-2">
+                <label class="block">
+                  <div class="flex justify-between font-semibold mb-0.5">
+                    <span>Posisi X</span>
+                    <span class="text-[#045d36] tabular-nums">{cfg().offsetX}px</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="-180"
+                    max="180"
+                    step="4"
+                    value={cfg().offsetX}
+                    onInput={(e) => updateCfg('offsetX', Number(e.currentTarget.value))}
+                    class="w-full accent-[#045d36] cursor-pointer"
+                  />
+                </label>
+
+                <label class="block">
+                  <div class="flex justify-between font-semibold mb-0.5">
+                    <span>Posisi Y</span>
+                    <span class="text-[#045d36] tabular-nums">{cfg().offsetY}px</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="-180"
+                    max="180"
+                    step="4"
+                    value={cfg().offsetY}
+                    onInput={(e) => updateCfg('offsetY', Number(e.currentTarget.value))}
+                    class="w-full accent-[#045d36] cursor-pointer"
+                  />
+                </label>
+              </div>
             </div>
 
             <button
