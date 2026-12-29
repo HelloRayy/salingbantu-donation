@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "flat-isometric-motion": {
+      "commit": "ce8ac8aa190c8b6aaa07264489192034faa444ae",
+      "computedHash": "3488f9df41bc42f46a784490546cd70be2323fed2dc017b61613848b637364fe",
+      "skillPath": "skills/flat-isometric-motion/SKILL.md",
+      "source": "julianromli/ai-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

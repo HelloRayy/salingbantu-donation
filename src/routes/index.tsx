@@ -9,6 +9,7 @@ import {
   LandingHeader,
   MonumentalFooter,
   Preloader,
+  BmacClonedSections,
   useSmoothScroll,
 } from '~/features/landing'
 
@@ -35,6 +36,7 @@ function LandingPage() {
       <HeroSection ready={preloaderDone()} />
       <IntroSnapGallery />
       <BeatficCampaignShowcase onDonateClick={goToDonate} />
+      <BmacClonedSections />
       <MonumentalFooter onDonateClick={goToDonate} />
     </div>
   )

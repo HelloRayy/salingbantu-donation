@@ -1,0 +1,69 @@
+.iso-panel {
+  --paper: #ffffff;
+  --ink: rgba(28, 33, 30, 0.30);
+  --ink-detail: rgba(28, 33, 30, 0.36);
+  --g1: #f4f2ee;
+  --g2: #e7e4de;
+  --g3: #d6d2ca;
+  --hole: #262b28;
+  --cast: rgba(17, 17, 17, 0.11);
+  --shadow-box: rgba(17, 17, 17, 0.10);
+  --med: #e11d48;
+  --med-soft: #ffe4e8;
+  --oxy: #045d36;
+  --oxy-soft: #dcfce7;
+  --cash: #0ea65b;
+  --cash-soft: #ccf85e;
+  --water: #0284c7;
+  --water-soft: #e0f2fe;
+  --amber: #d97706;
+  --amber-soft: #fef3c7;
+  --wheel: #1d1f1e;
+  --k: 1;
+  background: transparent;
+  border-radius: 0;
+  overflow: visible;
+  border: 0;
+  box-shadow: none;
+}
+
+.iso-panel svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.iso-panel svg path,
+.iso-panel svg line,
+.iso-panel svg polyline,
+.iso-panel svg polygon,
+.iso-panel svg rect,
+.iso-panel svg circle,
+.iso-panel svg ellipse {
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.iso-panel .o { stroke: var(--ink); stroke-width: calc(1.35px * var(--k)); }
+.iso-panel .d { stroke: var(--ink-detail); stroke-width: calc(1.15px * var(--k)); fill: none; }
+.iso-panel .k { stroke: var(--ink); stroke-width: calc(1.2px * var(--k)); }
+.iso-panel .ink { fill: var(--shadow-box); }
+.iso-panel .hole { fill: var(--hole); }
+.iso-panel .paper { fill: var(--paper); }
+.iso-panel .g1 { fill: var(--g1); }
+.iso-panel .g2 { fill: var(--g2); }
+.iso-panel .g3 { fill: var(--g3); }
+.iso-panel .cast { fill: var(--cast); }
+.iso-panel .med { fill: var(--med); }
+.iso-panel .med-soft { fill: var(--med-soft); }
+.iso-panel .oxy { fill: var(--oxy); }
+.iso-panel .oxy-soft { fill: var(--oxy-soft); }
+.iso-panel .cash { fill: var(--cash); }
+.iso-panel .cash-soft { fill: var(--cash-soft); }
+.iso-panel .water { fill: var(--water); }
+.iso-panel .water-soft { fill: var(--water-soft); }
+.iso-panel .amber { fill: var(--amber); }
+.iso-panel .amber-soft { fill: var(--amber-soft); }
+.iso-panel .wheel { fill: var(--wheel); }
