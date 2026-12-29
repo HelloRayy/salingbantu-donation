@@ -1,5 +1,5 @@
 import gsap from 'gsap'
-import { onCleanup, onMount } from 'solid-js'
+import { Show, createSignal, onCleanup, onMount } from 'solid-js'
 import '../styles/iso-panel.css'
 
 interface IsoEngine {
@@ -68,8 +68,30 @@ const LOCKED_CFG = {
 }
 
 export function MedisIsometricMotion() {
+  const [hudOpen, setHudOpen] = createSignal(true)
+  const [copied, setCopied] = createSignal(false)
+  const [cfg, setCfg] = createSignal({ ...LOCKED_CFG })
+
   let svgEl: SVGSVGElement | undefined
   let figureEl: HTMLElement | undefined
+  let rebuildTimeline: (() => void) | undefined
+
+  const updateCfg = <K extends keyof typeof LOCKED_CFG>(key: K, val: number, rebuild = false) => {
+    setCfg((prev) => ({ ...prev, [key]: val }))
+    if (rebuild) rebuildTimeline?.()
+  }
+
+  const copyConfig = async () => {
+    if (typeof navigator === 'undefined') return
+    await navigator.clipboard.writeText(JSON.stringify(cfg(), null, 2))
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1400)
+  }
+
+  const resetConfig = () => {
+    setCfg({ ...LOCKED_CFG })
+    rebuildTimeline?.()
+  }
 
   onMount(async () => {
     if (typeof window === 'undefined' || !svgEl || !figureEl) return
@@ -82,7 +104,6 @@ export function MedisIsometricMotion() {
     const svg = svgEl
     svg.innerHTML = ''
 
-    const LOOP = LOCKED_CFG.loopDuration
     const P = projector([100, 250], [0.894, 0.447], [0.894, -0.447])
     const clock = shutterClock()
 
@@ -199,39 +220,44 @@ export function MedisIsometricMotion() {
     const easeBackIn = gsap.parseEase('power2.in')
 
     function moneyPose(t: number, idx: number) {
-      const p = (((t % LOOP) + LOOP) % LOOP) / LOOP
+      const cur = cfg()
+      if (idx >= cur.moneyCount) return { x: BCX, y: BCY, z: 20, angle: 0, visible: false }
+      const L = cur.loopDuration
+      const p = (((t % L) + L) % L) / L
       const start = idx * 0.055
       const dur = 0.28
       if (p < start || p > start + dur) return { x: BCX, y: BCY, z: 20, angle: 0, visible: false }
       const u = easeIn((p - start) / dur)
-      const rad = ((LOCKED_CFG.moneyAngle + (idx - 2) * 14) * Math.PI) / 180
+      const rad = ((cur.moneyAngle + (idx - (cur.moneyCount - 1) / 2) * 14) * Math.PI) / 180
       const sx = BCX + Math.cos(rad) * 135
       const sy = BCY + Math.sin(rad) * 135
       return {
         x: sx + (BCX - sx) * u,
         y: sy + (BCY - sy) * u,
-        z: 82 * (1 - u) + 32 * u + 4 * LOCKED_CFG.moneyArcHeight * u * (1 - u),
+        z: 82 * (1 - u) + 32 * u + 4 * cur.moneyArcHeight * u * (1 - u),
         angle: -0.4 + 2.4 * u + idx * 0.4,
         visible: true,
       }
     }
 
     function dropPose(t: number, targetDx: number, targetDy: number, delay: number) {
-      const p = (((t % LOOP) + LOOP) % LOOP) / LOOP
+      const cur = cfg()
+      const L = cur.loopDuration
+      const p = (((t % L) + L) % L) / L
       const tStart = 0.36 + delay
       const tLand = tStart + 0.3
       const tHold = 0.84
       if (p < tStart) return { x: BCX - 14, y: BCY - 10, z: -80, outside: false, shadowOp: 0 }
-      const tx = BCX + targetDx * (LOCKED_CFG.dropSpread / 66)
-      const ty = BCY + targetDy * (LOCKED_CFG.dropSpread / 66)
+      const tx = BCX + targetDx * (cur.dropSpread / 66)
+      const ty = BCY + targetDy * (cur.dropSpread / 66)
       if (p < tLand) {
         const u = (p - tStart) / (tLand - tStart)
         const x = BCX - 14 + (tx - (BCX - 14)) * Math.min(1, u * 1.15)
         const y = BCY - 10 + (ty - (BCY - 10)) * Math.min(1, u * 1.15)
         const z =
           u < 0.45
-            ? BZ1 - 12 + (LOCKED_CFG.dropHeight + 12) * Math.sin((u / 0.45) * (Math.PI / 2))
-            : (BZ1 + LOCKED_CFG.dropHeight) * (1 - easeBounce((u - 0.45) / 0.55))
+            ? BZ1 - 12 + (cur.dropHeight + 12) * Math.sin((u / 0.45) * (Math.PI / 2))
+            : (BZ1 + cur.dropHeight) * (1 - easeBounce((u - 0.45) / 0.55))
         return { x, y, z, outside: z > BZ1 - 4 || u > 0.32, shadowOp: u > 0.35 ? 0.55 : 0 }
       }
       if (p < tHold) return { x: tx, y: ty, z: 0, outside: true, shadowOp: 0.75 }
@@ -442,7 +468,8 @@ export function MedisIsometricMotion() {
     function render(t: number) {
       clock.tick()
       const ppu = (svg as unknown as { __k?: number }).__k || 1
-      const p = (((t % LOOP) + LOOP) % LOOP) / LOOP
+      const L = cfg().loopDuration
+      const p = (((t % L) + L) % L) / L
 
       // Subtle box recoil when money lands (0.15..0.38) and when alkes pop out (0.38..0.58)
       let boxBounceY = 0
@@ -497,11 +524,22 @@ export function MedisIsometricMotion() {
       }, sK)
     }
 
-    const tl = gsap.timeline({
+    let tl = gsap.timeline({
       repeat: -1,
       onUpdate: () => render(tl.time()),
     })
-    tl.set({}, {}, LOOP)
+    tl.set({}, {}, cfg().loopDuration)
+
+    rebuildTimeline = () => {
+      const paused = tl.paused()
+      tl.kill()
+      tl = gsap.timeline({
+        repeat: -1,
+        onUpdate: () => render(tl.time()),
+      })
+      tl.set({}, {}, cfg().loopDuration)
+      if (paused) tl.pause()
+    }
 
     const cleanupFit = iso.fit(svg)
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -532,16 +570,163 @@ export function MedisIsometricMotion() {
   })
 
   return (
-    <figure
-      ref={figureEl}
-      class="iso-panel w-[320px] sm:w-[400px] aspect-square mx-auto relative z-[2]"
-    >
-      <svg
-        ref={svgEl}
-        viewBox="0 0 380 380"
-        role="img"
-        aria-label="Animasi isometrik lima uang masuk kardus lalu keluar tandu, tabung oksigen troli, kotak P3K, dan masker N95"
-      />
-    </figure>
+    <>
+      <figure
+        ref={figureEl}
+        class="iso-panel w-[320px] sm:w-[400px] aspect-square mx-auto relative z-[2]"
+      >
+        <svg
+          ref={svgEl}
+          viewBox="0 0 380 380"
+          role="img"
+          aria-label="Animasi isometrik lima uang masuk kardus lalu keluar tandu, tabung oksigen troli, dan kotak P3K"
+        />
+      </figure>
+
+      {/* Floating Calibration HUD */}
+      <div class="fixed bottom-4 right-4 z-50 text-left">
+        <Show
+          when={hudOpen()}
+          fallback={
+            <button
+              type="button"
+              onClick={() => setHudOpen(true)}
+              class="rounded-full bg-[#111412] text-white px-4 py-2 text-[12px] font-semibold shadow-lg cursor-pointer hover:brightness-110 active:scale-95 transition-transform"
+            >
+              Kalibrasi Motion
+            </button>
+          }
+        >
+          <div class="w-[270px] rounded-[18px] bg-white/95 backdrop-blur-md border border-black/10 p-4 shadow-[0_18px_40px_-10px_rgba(0,0,0,0.20)] text-[12px] text-[#111111]">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="font-bold text-[12.5px]">Kalibrasi Motion</span>
+              <div class="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={resetConfig}
+                  class="rounded-full bg-[#f4f2ee] px-2.5 py-1 text-[10.5px] font-semibold hover:bg-[#e7e4de] cursor-pointer"
+                >
+                  Reset
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setHudOpen(false)}
+                  aria-label="Tutup HUD kalibrasi"
+                  class="rounded-full bg-[#f4f2ee] w-6 h-6 grid place-items-center text-[12px] font-bold hover:bg-[#e7e4de] cursor-pointer"
+                >
+                  &times;
+                </button>
+              </div>
+            </div>
+
+            <div class="space-y-2.5">
+              <label class="block">
+                <div class="flex justify-between font-semibold mb-0.5">
+                  <span>Money Angle</span>
+                  <span class="text-[#045d36] tabular-nums">{cfg().moneyAngle}°</span>
+                </div>
+                <input
+                  type="range"
+                  min="-180"
+                  max="180"
+                  step="5"
+                  value={cfg().moneyAngle}
+                  onInput={(e) => updateCfg('moneyAngle', Number(e.currentTarget.value))}
+                  class="w-full accent-[#045d36] cursor-pointer"
+                />
+              </label>
+
+              <label class="block">
+                <div class="flex justify-between font-semibold mb-0.5">
+                  <span>Jumlah Uang</span>
+                  <span class="text-[#045d36] tabular-nums">{cfg().moneyCount}</span>
+                </div>
+                <input
+                  type="range"
+                  min="1"
+                  max="5"
+                  step="1"
+                  value={cfg().moneyCount}
+                  onInput={(e) => updateCfg('moneyCount', Number(e.currentTarget.value))}
+                  class="w-full accent-[#045d36] cursor-pointer"
+                />
+              </label>
+
+              <label class="block">
+                <div class="flex justify-between font-semibold mb-0.5">
+                  <span>Busur Uang</span>
+                  <span class="text-[#045d36] tabular-nums">{cfg().moneyArcHeight}</span>
+                </div>
+                <input
+                  type="range"
+                  min="20"
+                  max="140"
+                  step="4"
+                  value={cfg().moneyArcHeight}
+                  onInput={(e) => updateCfg('moneyArcHeight', Number(e.currentTarget.value))}
+                  class="w-full accent-[#045d36] cursor-pointer"
+                />
+              </label>
+
+              <label class="block">
+                <div class="flex justify-between font-semibold mb-0.5">
+                  <span>Jarak Drop</span>
+                  <span class="text-[#045d36] tabular-nums">{cfg().dropSpread}</span>
+                </div>
+                <input
+                  type="range"
+                  min="24"
+                  max="120"
+                  step="2"
+                  value={cfg().dropSpread}
+                  onInput={(e) => updateCfg('dropSpread', Number(e.currentTarget.value))}
+                  class="w-full accent-[#045d36] cursor-pointer"
+                />
+              </label>
+
+              <label class="block">
+                <div class="flex justify-between font-semibold mb-0.5">
+                  <span>Tinggi Drop</span>
+                  <span class="text-[#045d36] tabular-nums">{cfg().dropHeight}</span>
+                </div>
+                <input
+                  type="range"
+                  min="24"
+                  max="110"
+                  step="4"
+                  value={cfg().dropHeight}
+                  onInput={(e) => updateCfg('dropHeight', Number(e.currentTarget.value))}
+                  class="w-full accent-[#045d36] cursor-pointer"
+                />
+              </label>
+
+              <label class="block">
+                <div class="flex justify-between font-semibold mb-0.5">
+                  <span>Durasi Loop</span>
+                  <span class="text-[#045d36] tabular-nums">{cfg().loopDuration.toFixed(1)}s</span>
+                </div>
+                <input
+                  type="range"
+                  min="2.2"
+                  max="5.2"
+                  step="0.2"
+                  value={cfg().loopDuration}
+                  onInput={(e) => updateCfg('loopDuration', Number(e.currentTarget.value), true)}
+                  class="w-full accent-[#045d36] cursor-pointer"
+                />
+              </label>
+            </div>
+
+            <button
+              type="button"
+              onClick={copyConfig}
+              class="mt-3 w-full h-9 rounded-full bg-[#111412] text-white text-[12px] font-bold cursor-pointer hover:brightness-110 active:scale-[0.97] transition-transform"
+            >
+              {copied() ? 'Config Tersalin!' : 'Copy Config Motion'}
+            </button>
+          </div>
+        </Show>
+      </div>
+    </>
   )
 }
