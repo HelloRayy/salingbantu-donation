@@ -1,0 +1,49 @@
+.iso-panel {
+  --paper: #ffffff;
+  --ink: #0a0a0a;
+  --g1: #e4e4e4;
+  --g2: #cccccc;
+  --g3: #a5a5a5;
+  --cast: #646464;
+  --med: #e11d48;
+  --med-dark: #be123c;
+  --med-soft: #ffe4e8;
+  --k: 1;
+  background: var(--paper);
+  border-radius: 24px;
+  overflow: hidden;
+  border: 1px solid rgba(17, 17, 17, 0.08);
+  box-shadow: 0 20px 50px -12px rgba(17, 17, 17, 0.08), 0 2px 8px rgba(17, 17, 17, 0.04);
+}
+
+.iso-panel svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.iso-panel svg path,
+.iso-panel svg line,
+.iso-panel svg polyline,
+.iso-panel svg polygon,
+.iso-panel svg rect,
+.iso-panel svg circle,
+.iso-panel svg ellipse {
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.iso-panel .o { stroke: var(--ink); stroke-width: calc(3px * var(--k)); }
+.iso-panel .d { stroke: var(--ink); stroke-width: calc(2px * var(--k)); fill: none; }
+.iso-panel .k { stroke: var(--ink); stroke-width: calc(2px * var(--k)); }
+.iso-panel .dash { stroke: var(--ink); stroke-width: calc(1.6px * var(--k)); fill: none; stroke-linecap: butt; stroke-dasharray: 5 4; }
+.iso-panel .ink { fill: var(--ink); }
+.iso-panel .paper { fill: var(--paper); }
+.iso-panel .g1 { fill: var(--g1); }
+.iso-panel .g2 { fill: var(--g2); }
+.iso-panel .g3 { fill: var(--g3); }
+.iso-panel .cast { fill: var(--cast); }
+.iso-panel .med { fill: var(--med); }
+.iso-panel .med-dark { fill: var(--med-dark); }
+.iso-panel .med-soft { fill: var(--med-soft); }
