@@ -1,6 +1,12 @@
 import { Link } from '@tanstack/solid-router'
 
-export function MonumentalFooter(props: { onDonateClick?: () => void }) {
+export function MonumentalFooter(props: {
+  onDonateClick?: () => void
+  accentColor?: string
+  previewSlug?: string
+}) {
+  const accent = () => props.accentColor || '#d7aaff'
+  const slug = () => props.previewSlug || 'kampanye-utama'
   return (
     <footer class="relative z-20 w-full bg-[#141414] text-white px-5 sm:px-8 lg:px-12 pt-20 sm:pt-28 pb-28 sm:pb-32">
       <div
@@ -17,7 +23,10 @@ export function MonumentalFooter(props: { onDonateClick?: () => void }) {
           </div>
 
           <div class="lg:col-span-5 lg:text-right">
-            <p class="font-extrabold italic lowercase text-[max(2rem,28px)] sm:text-[min(4.2vw,3.5rem)] leading-[0.86] tracking-[-0.02em] text-[#d7aaff]">
+            <p
+              class="font-extrabold italic lowercase text-[max(2rem,28px)] sm:text-[min(4.2vw,3.5rem)] leading-[0.86] tracking-[-0.02em]"
+              style={{ color: accent() }}
+            >
               bantu sesama,<br />kawal dananya.
             </p>
           </div>
@@ -35,7 +44,7 @@ export function MonumentalFooter(props: { onDonateClick?: () => void }) {
             </button>
             <Link
               to="/preview/$slug"
-              params={{ slug: 'kampanye-utama' }}
+              params={{ slug: slug() }}
               class="hover:text-white underline underline-offset-4 transition-colors"
             >
               Preview CMS

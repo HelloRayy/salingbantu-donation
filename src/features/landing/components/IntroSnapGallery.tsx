@@ -14,9 +14,17 @@ const GALLERY_ITEMS = [
   { src: '/assets/powa/gallery-7.jpg', alt: 'Pledge poster 7' },
 ]
 
-export function IntroSnapGallery() {
+export interface IntroSnapGalleryProps {
+  headline?: string
+  images?: { src: string; alt: string }[]
+}
+
+export function IntroSnapGallery(props: IntroSnapGalleryProps) {
   let rootRef: HTMLElement | undefined
   let galleryRef: HTMLDivElement | undefined
+  const activeImages = () =>
+    props.images && props.images.length > 0 ? props.images : GALLERY_ITEMS
+  const activeHeadline = () => props.headline?.trim() || 'bersama kita pulihkan harapan'
 
   onMount(() => {
     if (!rootRef) return
@@ -98,7 +106,7 @@ export function IntroSnapGallery() {
       {/* Exact Intro_content: sticky full-viewport giant headline behind gallery */}
       <div class="sticky top-0 h-[100svh] w-full flex items-center justify-center px-[max(1rem,16px)] pointer-events-none z-[1]">
         <h2 class="font-extrabold italic uppercase text-center text-[#3b3b3b] max-w-[max(23.125rem,259px)] md:max-w-[max(73.125rem,819px)] text-[max(3.375rem,37.8px)] md:text-[min(9.1vw,max(8.75rem,98px))] leading-[0.8] tracking-[-0.02em]">
-          bersama kita pulihkan kalimantan
+          {activeHeadline()}
         </h2>
       </div>
 
@@ -107,7 +115,7 @@ export function IntroSnapGallery() {
         ref={galleryRef}
         class="relative z-10 w-full -mt-[100svh] pointer-events-none [--card-width:max(19.875rem,222.6px)] [--card-height:max(26.5rem,296.8px)] md:[--card-width:max(26.25rem,294px)] md:[--card-height:max(35rem,392px)]"
       >
-        <For each={GALLERY_ITEMS}>
+        <For each={activeImages()}>
           {(item) => (
             <div
               class="powa-snap-item flex justify-center items-center relative h-[100svh]"

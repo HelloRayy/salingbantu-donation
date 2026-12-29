@@ -5,6 +5,7 @@ export interface CampaignDraftPayload {
   title: string
   subtitle: string
   story: string
+  gallery_headline?: string
   accent_color: string
   target_amount: number
   hero_image_url: string | null
@@ -19,6 +20,7 @@ export interface Campaign {
   title: string
   subtitle: string
   story: string
+  gallery_headline?: string
   accent_color: string
   target_amount: number
   hero_image_url: string | null

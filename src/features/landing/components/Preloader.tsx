@@ -26,9 +26,11 @@ function waitForImage(img: HTMLImageElement, done: () => void) {
   }
 }
 
-export function Preloader(props: { onComplete?: () => void }) {
+export function Preloader(props: { onComplete?: () => void; sources?: string[] }) {
   const [percent, setPercent] = createSignal(0)
   const [done, setDone] = createSignal(false)
+  const activeSources = () =>
+    props.sources && props.sources.length > 0 ? props.sources : WATERFALL_SOURCES
   let rootContainerRef: HTMLDivElement | undefined
   let bgPlaneRef: HTMLDivElement | undefined
   let waterfallRef: HTMLDivElement | undefined
@@ -174,7 +176,7 @@ export function Preloader(props: { onComplete?: () => void }) {
         ref={waterfallRef}
         class="absolute inset-0 w-full h-full z-[1] overflow-hidden"
       >
-        <For each={WATERFALL_SOURCES}>
+        <For each={activeSources()}>
           {(src, idx) => (
             <div
               class="powa-wf-item absolute inset-0 w-full h-full bg-white overflow-hidden"
