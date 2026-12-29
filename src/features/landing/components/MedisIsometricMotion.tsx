@@ -1,5 +1,5 @@
 import gsap from 'gsap'
-import { Show, createSignal, onCleanup, onMount } from 'solid-js'
+import { onCleanup, onMount } from 'solid-js'
 import '../styles/iso-panel.css'
 
 interface IsoEngine {
@@ -61,40 +61,18 @@ function clipZ(poly: number[][], zMin: number): number[][] {
 const LOCKED_CFG = {
   moneyAngle: -180,
   moneyCount: 5,
-  moneyArcHeight: 120,
-  dropSpread: 100,
-  dropHeight: 72,
+  moneyArcHeight: 40,
+  dropSpread: 112,
+  dropHeight: 64,
   loopDuration: 4,
-  scale: 1,
-  offsetX: 0,
-  offsetY: 0,
+  scale: 1.5,
+  offsetX: -76,
+  offsetY: -76,
 }
 
 export function MedisIsometricMotion() {
-  const [hudOpen, setHudOpen] = createSignal(true)
-  const [copied, setCopied] = createSignal(false)
-  const [cfg, setCfg] = createSignal({ ...LOCKED_CFG })
-
   let svgEl: SVGSVGElement | undefined
   let figureEl: HTMLElement | undefined
-  let rebuildTimeline: (() => void) | undefined
-
-  const updateCfg = <K extends keyof typeof LOCKED_CFG>(key: K, val: number, rebuild = false) => {
-    setCfg((prev) => ({ ...prev, [key]: val }))
-    if (rebuild) rebuildTimeline?.()
-  }
-
-  const copyConfig = async () => {
-    if (typeof navigator === 'undefined') return
-    await navigator.clipboard.writeText(JSON.stringify(cfg(), null, 2))
-    setCopied(true)
-    setTimeout(() => setCopied(false), 1400)
-  }
-
-  const resetConfig = () => {
-    setCfg({ ...LOCKED_CFG })
-    rebuildTimeline?.()
-  }
 
   onMount(async () => {
     if (typeof window === 'undefined' || !svgEl || !figureEl) return
@@ -107,6 +85,7 @@ export function MedisIsometricMotion() {
     const svg = svgEl
     svg.innerHTML = ''
 
+    const LOOP = LOCKED_CFG.loopDuration
     const P = projector([100, 250], [0.894, 0.447], [0.894, -0.447])
     const clock = shutterClock()
 
@@ -145,22 +124,51 @@ export function MedisIsometricMotion() {
       gShadowBox,
     )
 
-    // Open cardboard box back & left flaps, inner walls, and cavity
-    el('path', { d: pathOf([[BX0, BY1, BZ1], [BX1, BY1, BZ1], [BX1, BY1 + 16, BZ1 + 12], [BX0, BY1 + 16, BZ1 + 12]].map(P)), class: 'o g2' }, gBack)
-    el('path', { d: pathOf([[BX0, BY0, BZ1], [BX0, BY1, BZ1], [BX0 - 16, BY1, BZ1 + 10], [BX0 - 16, BY0, BZ1 + 10]].map(P)), class: 'o g1' }, gBack)
+    // Inner box walls & dark cavity
     el('path', { d: pathOf([[BX0 + 4, BY1 - 4, BZ1], [BX1 - 4, BY1 - 4, BZ1], [BX1 - 4, BY1 - 4, BZ0 + 8], [BX0 + 4, BY1 - 4, BZ0 + 8]].map(P)), class: 'o g2' }, gBack)
     el('path', { d: pathOf([[BX0 + 4, BY0 + 4, BZ1], [BX0 + 4, BY1 - 4, BZ1], [BX0 + 4, BY1 - 4, BZ0 + 8], [BX0 + 4, BY0 + 4, BZ0 + 8]].map(P)), class: 'o g3' }, gBack)
     el('path', { d: pathOf([[BX0 + 4, BY0 + 4, BZ1 - 4], [BX1 - 4, BY0 + 4, BZ1 - 4], [BX1 - 4, BY1 - 4, BZ1 - 4], [BX0 + 4, BY1 - 4, BZ1 - 4]].map(P)), class: 'hole' }, gBack)
 
-    // Front & right outer walls + folded flaps + medical cross
+    // Dynamic hinged box flaps (appended AFTER .hole so closed flaps cover the cavity cleanly)
+    const flapBackEl = el('path', { class: 'o g2' }, gBack)
+    const flapLeftEl = el('path', { class: 'o g1' }, gBack)
+
+    // Front & right outer walls + medical cross
     el('path', { d: pathOf([[BX0, BY0, BZ1], [BX1, BY0, BZ1], [BX1, BY0, BZ0], [BX0, BY0, BZ0]].map(P)), class: 'o g1' }, gFront)
     el('path', { d: pathOf([[BX1, BY0, BZ1], [BX1, BY1, BZ1], [BX1, BY1, BZ0], [BX1, BY0, BZ0]].map(P)), class: 'o g2' }, gFront)
-    el('path', { d: pathOf([[BX0, BY0, BZ1], [BX1, BY0, BZ1], [BX1, BY0 - 14, BZ1 - 8], [BX0, BY0 - 14, BZ1 - 8]].map(P)), class: 'o paper' }, gFront)
-    el('path', { d: pathOf([[BX1, BY0, BZ1], [BX1, BY1, BZ1], [BX1 + 14, BY1, BZ1 - 8], [BX1 + 14, BY0, BZ1 - 8]].map(P)), class: 'o paper' }, gFront)
 
     const cz = 20
     el('path', { d: pathOf([[BCX - 11, BY0, cz + 3.5], [BCX + 11, BY0, cz + 3.5], [BCX + 11, BY0, cz - 3.5], [BCX - 11, BY0, cz - 3.5]].map(P)), class: 'k med' }, gFront)
     el('path', { d: pathOf([[BCX - 3.5, BY0, cz + 11], [BCX + 3.5, BY0, cz + 11], [BCX + 3.5, BY0, cz - 11], [BCX - 3.5, BY0, cz - 11]].map(P)), class: 'k med' }, gFront)
+
+    // Front & right hinged flaps (drawn in gFront so they close cleanly over the box)
+    const flapFrontEl = el('path', { class: 'o paper' }, gFront)
+    const flapRightEl = el('path', { class: 'o paper' }, gFront)
+
+    function drawHingedFlaps(openAmt: number) {
+      // openAmt: 0 = flat closed across top, 1 = opened outward ~135deg
+      const fbAngle = openAmt * 2.25 // rotates around +X at y=BY1
+      const fbLen = (BY1 - BY0) * 0.505
+      const fbY = BY1 - fbLen * Math.cos(fbAngle)
+      const fbZ = BZ1 + fbLen * Math.sin(fbAngle)
+      flapBackEl.setAttribute('d', pathOf([[BX0, BY1, BZ1], [BX1, BY1, BZ1], [BX1, fbY, fbZ], [BX0, fbY, fbZ]].map(P)))
+
+      const ffAngle = openAmt * 2.35 // rotates around -X at y=BY0
+      const ffY = BY0 + fbLen * Math.cos(ffAngle)
+      const ffZ = BZ1 + fbLen * Math.sin(ffAngle)
+      flapFrontEl.setAttribute('d', pathOf([[BX0, BY0, BZ1], [BX1, BY0, BZ1], [BX1, ffY, ffZ], [BX0, ffY, ffZ]].map(P)))
+
+      const sideLen = (BX1 - BX0) * 0.48
+      const flAngle = openAmt * 2.25 // rotates at x=BX0
+      const flX = BX0 + sideLen * Math.cos(flAngle)
+      const flZ = BZ1 + sideLen * Math.sin(flAngle)
+      flapLeftEl.setAttribute('d', pathOf([[BX0, BY0, BZ1], [BX0, BY1, BZ1], [flX, BY1, flZ], [flX, BY0, flZ]].map(P)))
+
+      const frAngle = openAmt * 2.35 // rotates at x=BX1
+      const frX = BX1 - sideLen * Math.cos(frAngle)
+      const frZ = BZ1 + sideLen * Math.sin(frAngle)
+      flapRightEl.setAttribute('d', pathOf([[BX1, BY0, BZ1], [BX1, BY1, BZ1], [frX, BY1, frZ], [frX, BY0, frZ]].map(P)))
+    }
 
     const fxNotes = Array.from({ length: 5 }, () =>
       iso.echo(
@@ -219,48 +227,59 @@ export function MedisIsometricMotion() {
     )
 
     const easeIn = gsap.parseEase('power1.inOut')
+    const easeClose = gsap.parseEase('power2.inOut')
+    const easeOpen = gsap.parseEase('back.out(1.45)')
     const easeBounce = gsap.parseEase('bounce.out')
     const easeBackIn = gsap.parseEase('power2.in')
 
+    function boxOpenAmount(t: number) {
+      const p = (((t % LOOP) + LOOP) % LOOP) / LOOP
+      // 0.00..0.30: open (money enters)
+      // 0.30..0.44: closing (kardus nutup)
+      // 0.44..0.58: closed hold (durasi nutup lebih lama)
+      // 0.58..0.66: opening again (kardus buka -> muncul alat)
+      // 0.66..1.00: open
+      if (p < 0.3) return 1
+      if (p < 0.44) return 1 - easeClose((p - 0.3) / 0.14)
+      if (p < 0.58) return 0
+      if (p < 0.66) return Math.min(1.08, easeOpen((p - 0.58) / 0.08))
+      return 1
+    }
+
     function moneyPose(t: number, idx: number) {
-      const cur = cfg()
-      if (idx >= cur.moneyCount) return { x: BCX, y: BCY, z: 20, angle: 0, visible: false }
-      const L = cur.loopDuration
-      const p = (((t % L) + L) % L) / L
-      const start = idx * 0.055
-      const dur = 0.28
+      const p = (((t % LOOP) + LOOP) % LOOP) / LOOP
+      const start = idx * 0.048
+      const dur = 0.22
       if (p < start || p > start + dur) return { x: BCX, y: BCY, z: 20, angle: 0, visible: false }
       const u = easeIn((p - start) / dur)
-      const rad = ((cur.moneyAngle + (idx - (cur.moneyCount - 1) / 2) * 14) * Math.PI) / 180
+      const rad = ((LOCKED_CFG.moneyAngle + (idx - 2) * 14) * Math.PI) / 180
       const sx = BCX + Math.cos(rad) * 135
       const sy = BCY + Math.sin(rad) * 135
       return {
         x: sx + (BCX - sx) * u,
         y: sy + (BCY - sy) * u,
-        z: 82 * (1 - u) + 32 * u + 4 * cur.moneyArcHeight * u * (1 - u),
+        z: 82 * (1 - u) + 32 * u + 4 * LOCKED_CFG.moneyArcHeight * u * (1 - u),
         angle: -0.4 + 2.4 * u + idx * 0.4,
         visible: true,
       }
     }
 
     function dropPose(t: number, targetDx: number, targetDy: number, delay: number) {
-      const cur = cfg()
-      const L = cur.loopDuration
-      const p = (((t % L) + L) % L) / L
-      const tStart = 0.36 + delay
-      const tLand = tStart + 0.3
-      const tHold = 0.84
+      const p = (((t % LOOP) + LOOP) % LOOP) / LOOP
+      const tStart = 0.61 + delay
+      const tLand = tStart + 0.21
+      const tHold = 0.90
       if (p < tStart) return { x: BCX - 14, y: BCY - 10, z: -80, outside: false, shadowOp: 0 }
-      const tx = BCX + targetDx * (cur.dropSpread / 66)
-      const ty = BCY + targetDy * (cur.dropSpread / 66)
+      const tx = BCX + targetDx * (LOCKED_CFG.dropSpread / 66)
+      const ty = BCY + targetDy * (LOCKED_CFG.dropSpread / 66)
       if (p < tLand) {
         const u = (p - tStart) / (tLand - tStart)
         const x = BCX - 14 + (tx - (BCX - 14)) * Math.min(1, u * 1.15)
         const y = BCY - 10 + (ty - (BCY - 10)) * Math.min(1, u * 1.15)
         const z =
           u < 0.45
-            ? BZ1 - 12 + (cur.dropHeight + 12) * Math.sin((u / 0.45) * (Math.PI / 2))
-            : (BZ1 + cur.dropHeight) * (1 - easeBounce((u - 0.45) / 0.55))
+            ? BZ1 - 12 + (LOCKED_CFG.dropHeight + 12) * Math.sin((u / 0.45) * (Math.PI / 2))
+            : (BZ1 + LOCKED_CFG.dropHeight) * (1 - easeBounce((u - 0.45) / 0.55))
         return { x, y, z, outside: z > BZ1 - 4 || u > 0.32, shadowOp: u > 0.35 ? 0.55 : 0 }
       }
       if (p < tHold) return { x: tx, y: ty, z: 0, outside: true, shadowOp: 0.75 }
@@ -471,15 +490,17 @@ export function MedisIsometricMotion() {
     function render(t: number) {
       clock.tick()
       const ppu = (svg as unknown as { __k?: number }).__k || 1
-      const L = cfg().loopDuration
-      const p = (((t % L) + L) % L) / L
+      const p = (((t % LOOP) + LOOP) % LOOP) / LOOP
 
-      // Subtle box recoil when money lands (0.15..0.38) and when alkes pop out (0.38..0.58)
+      // Hinged flaps: open -> close after money enters -> open again before alkes drop
+      drawHingedFlaps(boxOpenAmount(t))
+
+      // Subtle box recoil when money lands (0.12..0.30) and when box pops open (0.58..0.69)
       let boxBounceY = 0
-      if (p >= 0.14 && p < 0.36) {
-        boxBounceY = 2.4 * Math.abs(Math.sin(((p - 0.14) / 0.22) * Math.PI * 2.5))
-      } else if (p >= 0.38 && p < 0.56) {
-        boxBounceY = -2.2 * Math.sin(((p - 0.38) / 0.18) * Math.PI)
+      if (p >= 0.12 && p < 0.30) {
+        boxBounceY = 2.4 * Math.abs(Math.sin(((p - 0.12) / 0.18) * Math.PI * 2.5))
+      } else if (p >= 0.58 && p < 0.69) {
+        boxBounceY = -2.4 * Math.sin(((p - 0.58) / 0.11) * Math.PI)
       }
       const boxTx = `translate(0, ${boxBounceY.toFixed(2)})`
       gBack.setAttribute('transform', boxTx)
@@ -499,8 +520,8 @@ export function MedisIsometricMotion() {
 
       const winD = fxOxy.open() * clock.dt
       const mPose = (tt: number) => dropPose(tt, -82, -26, 0.0)
-      const oPose = (tt: number) => dropPose(tt, 14, -84, 0.07)
-      const kPose = (tt: number) => dropPose(tt, 74, -18, 0.14)
+      const oPose = (tt: number) => dropPose(tt, 14, -84, 0.035)
+      const kPose = (tt: number) => dropPose(tt, 74, -18, 0.07)
 
       const mp = mPose(t)
       const op = oPose(t)
@@ -527,22 +548,11 @@ export function MedisIsometricMotion() {
       }, sK)
     }
 
-    let tl = gsap.timeline({
+    const tl = gsap.timeline({
       repeat: -1,
       onUpdate: () => render(tl.time()),
     })
-    tl.set({}, {}, cfg().loopDuration)
-
-    rebuildTimeline = () => {
-      const paused = tl.paused()
-      tl.kill()
-      tl = gsap.timeline({
-        repeat: -1,
-        onUpdate: () => render(tl.time()),
-      })
-      tl.set({}, {}, cfg().loopDuration)
-      if (paused) tl.pause()
-    }
+    tl.set({}, {}, LOOP)
 
     const cleanupFit = iso.fit(svg)
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -550,8 +560,8 @@ export function MedisIsometricMotion() {
     if (reduced) {
       iso.MB.enabled = false
       tl.pause()
-      tl.time(2.85)
-      render(2.85)
+      tl.time(3.0)
+      render(3.0)
     }
 
     const io = new IntersectionObserver(
@@ -573,217 +583,20 @@ export function MedisIsometricMotion() {
   })
 
   return (
-    <>
-      <figure
-        ref={figureEl}
-        style={{
-          transform: `translate(${cfg().offsetX}px, ${cfg().offsetY}px) scale(${cfg().scale})`,
-        }}
-        class="iso-panel w-[320px] sm:w-[400px] aspect-square mx-auto relative z-[2] origin-center transition-transform duration-150 ease-out overflow-visible"
-      >
-        <svg
-          ref={svgEl}
-          viewBox="0 0 380 380"
-          class="overflow-visible"
-          role="img"
-          aria-label="Animasi isometrik lima uang masuk kardus lalu keluar tandu, tabung oksigen troli, dan kotak P3K"
-        />
-      </figure>
-
-      {/* Floating Calibration HUD */}
-      <div class="fixed bottom-4 right-4 z-50 text-left">
-        <Show
-          when={hudOpen()}
-          fallback={
-            <button
-              type="button"
-              onClick={() => setHudOpen(true)}
-              class="rounded-full bg-[#111412] text-white px-4 py-2 text-[12px] font-semibold shadow-lg cursor-pointer hover:brightness-110 active:scale-95 transition-transform"
-            >
-              Kalibrasi Motion
-            </button>
-          }
-        >
-          <div class="w-[270px] rounded-[18px] bg-white/95 backdrop-blur-md border border-black/10 p-4 shadow-[0_18px_40px_-10px_rgba(0,0,0,0.20)] text-[12px] text-[#111111]">
-            <div class="flex items-center justify-between gap-2 mb-3">
-              <span class="font-bold text-[12.5px]">Kalibrasi Motion</span>
-              <div class="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={resetConfig}
-                  class="rounded-full bg-[#f4f2ee] px-2.5 py-1 text-[10.5px] font-semibold hover:bg-[#e7e4de] cursor-pointer"
-                >
-                  Reset
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setHudOpen(false)}
-                  aria-label="Tutup HUD kalibrasi"
-                  class="rounded-full bg-[#f4f2ee] w-6 h-6 grid place-items-center text-[12px] font-bold hover:bg-[#e7e4de] cursor-pointer"
-                >
-                  &times;
-                </button>
-              </div>
-            </div>
-
-            <div class="space-y-2.5">
-              <label class="block">
-                <div class="flex justify-between font-semibold mb-0.5">
-                  <span>Money Angle</span>
-                  <span class="text-[#045d36] tabular-nums">{cfg().moneyAngle}°</span>
-                </div>
-                <input
-                  type="range"
-                  min="-180"
-                  max="180"
-                  step="5"
-                  value={cfg().moneyAngle}
-                  onInput={(e) => updateCfg('moneyAngle', Number(e.currentTarget.value))}
-                  class="w-full accent-[#045d36] cursor-pointer"
-                />
-              </label>
-
-              <label class="block">
-                <div class="flex justify-between font-semibold mb-0.5">
-                  <span>Jumlah Uang</span>
-                  <span class="text-[#045d36] tabular-nums">{cfg().moneyCount}</span>
-                </div>
-                <input
-                  type="range"
-                  min="1"
-                  max="5"
-                  step="1"
-                  value={cfg().moneyCount}
-                  onInput={(e) => updateCfg('moneyCount', Number(e.currentTarget.value))}
-                  class="w-full accent-[#045d36] cursor-pointer"
-                />
-              </label>
-
-              <label class="block">
-                <div class="flex justify-between font-semibold mb-0.5">
-                  <span>Busur Uang</span>
-                  <span class="text-[#045d36] tabular-nums">{cfg().moneyArcHeight}</span>
-                </div>
-                <input
-                  type="range"
-                  min="20"
-                  max="140"
-                  step="4"
-                  value={cfg().moneyArcHeight}
-                  onInput={(e) => updateCfg('moneyArcHeight', Number(e.currentTarget.value))}
-                  class="w-full accent-[#045d36] cursor-pointer"
-                />
-              </label>
-
-              <label class="block">
-                <div class="flex justify-between font-semibold mb-0.5">
-                  <span>Jarak Drop</span>
-                  <span class="text-[#045d36] tabular-nums">{cfg().dropSpread}</span>
-                </div>
-                <input
-                  type="range"
-                  min="24"
-                  max="120"
-                  step="2"
-                  value={cfg().dropSpread}
-                  onInput={(e) => updateCfg('dropSpread', Number(e.currentTarget.value))}
-                  class="w-full accent-[#045d36] cursor-pointer"
-                />
-              </label>
-
-              <label class="block">
-                <div class="flex justify-between font-semibold mb-0.5">
-                  <span>Tinggi Drop</span>
-                  <span class="text-[#045d36] tabular-nums">{cfg().dropHeight}</span>
-                </div>
-                <input
-                  type="range"
-                  min="24"
-                  max="110"
-                  step="4"
-                  value={cfg().dropHeight}
-                  onInput={(e) => updateCfg('dropHeight', Number(e.currentTarget.value))}
-                  class="w-full accent-[#045d36] cursor-pointer"
-                />
-              </label>
-
-              <label class="block">
-                <div class="flex justify-between font-semibold mb-0.5">
-                  <span>Durasi Loop</span>
-                  <span class="text-[#045d36] tabular-nums">{cfg().loopDuration.toFixed(1)}s</span>
-                </div>
-                <input
-                  type="range"
-                  min="2.2"
-                  max="5.2"
-                  step="0.2"
-                  value={cfg().loopDuration}
-                  onInput={(e) => updateCfg('loopDuration', Number(e.currentTarget.value), true)}
-                  class="w-full accent-[#045d36] cursor-pointer"
-                />
-              </label>
-
-              <label class="block">
-                <div class="flex justify-between font-semibold mb-0.5">
-                  <span>Size / Scale</span>
-                  <span class="text-[#045d36] tabular-nums">{cfg().scale.toFixed(2)}x</span>
-                </div>
-                <input
-                  type="range"
-                  min="0.6"
-                  max="1.8"
-                  step="0.05"
-                  value={cfg().scale}
-                  onInput={(e) => updateCfg('scale', Number(e.currentTarget.value))}
-                  class="w-full accent-[#045d36] cursor-pointer"
-                />
-              </label>
-
-              <div class="grid grid-cols-2 gap-2">
-                <label class="block">
-                  <div class="flex justify-between font-semibold mb-0.5">
-                    <span>Posisi X</span>
-                    <span class="text-[#045d36] tabular-nums">{cfg().offsetX}px</span>
-                  </div>
-                  <input
-                    type="range"
-                    min="-180"
-                    max="180"
-                    step="4"
-                    value={cfg().offsetX}
-                    onInput={(e) => updateCfg('offsetX', Number(e.currentTarget.value))}
-                    class="w-full accent-[#045d36] cursor-pointer"
-                  />
-                </label>
-
-                <label class="block">
-                  <div class="flex justify-between font-semibold mb-0.5">
-                    <span>Posisi Y</span>
-                    <span class="text-[#045d36] tabular-nums">{cfg().offsetY}px</span>
-                  </div>
-                  <input
-                    type="range"
-                    min="-180"
-                    max="180"
-                    step="4"
-                    value={cfg().offsetY}
-                    onInput={(e) => updateCfg('offsetY', Number(e.currentTarget.value))}
-                    class="w-full accent-[#045d36] cursor-pointer"
-                  />
-                </label>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={copyConfig}
-              class="mt-3 w-full h-9 rounded-full bg-[#111412] text-white text-[12px] font-bold cursor-pointer hover:brightness-110 active:scale-[0.97] transition-transform"
-            >
-              {copied() ? 'Config Tersalin!' : 'Copy Config Motion'}
-            </button>
-          </div>
-        </Show>
-      </div>
-    </>
+    <figure
+      ref={figureEl}
+      style={{
+        transform: `translate(${LOCKED_CFG.offsetX}px, ${LOCKED_CFG.offsetY}px) scale(${LOCKED_CFG.scale})`,
+      }}
+      class="iso-panel w-[320px] sm:w-[400px] aspect-square mx-auto relative z-[2] origin-center overflow-visible"
+    >
+      <svg
+        ref={svgEl}
+        viewBox="0 0 380 380"
+        class="overflow-visible"
+        role="img"
+        aria-label="Animasi isometrik lima uang masuk kardus lalu kardus menutup dan membuka kembali memunculkan tandu, tabung oksigen troli, dan kotak P3K"
+      />
+    </figure>
   )
 }
