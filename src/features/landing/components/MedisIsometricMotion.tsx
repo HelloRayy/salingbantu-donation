@@ -95,13 +95,14 @@ export function MedisIsometricMotion() {
     const BCX = (BX0 + BX1) / 2
     const BCY = (BY0 + BY1) / 2
 
+    const gShadowBox = el('g', {}, svg)
     const gBack = el('g', {}, svg)
     const gShadows = el('g', {}, svg)
     const gInside = el('g', {}, svg)
     const gFront = el('g', {}, svg)
     const gOutside = el('g', {}, svg)
 
-    // Soft diffused ground shadow
+    // Soft diffused ground shadow (stays grounded while box recoils)
     el(
       'path',
       {
@@ -117,7 +118,7 @@ export function MedisIsometricMotion() {
         ),
         class: 'ink',
       },
-      gBack,
+      gShadowBox,
     )
 
     // Open cardboard box back & left flaps, inner walls, and cavity
@@ -441,6 +442,18 @@ export function MedisIsometricMotion() {
     function render(t: number) {
       clock.tick()
       const ppu = (svg as unknown as { __k?: number }).__k || 1
+      const p = (((t % LOOP) + LOOP) % LOOP) / LOOP
+
+      // Subtle box recoil when money lands (0.15..0.38) and when alkes pop out (0.38..0.58)
+      let boxBounceY = 0
+      if (p >= 0.14 && p < 0.36) {
+        boxBounceY = 2.4 * Math.abs(Math.sin(((p - 0.14) / 0.22) * Math.PI * 2.5))
+      } else if (p >= 0.38 && p < 0.56) {
+        boxBounceY = -2.2 * Math.sin(((p - 0.38) / 0.18) * Math.PI)
+      }
+      const boxTx = `translate(0, ${boxBounceY.toFixed(2)})`
+      gBack.setAttribute('transform', boxTx)
+      gFront.setAttribute('transform', boxTx)
 
       for (let i = 0; i < 5; i++) {
         const fx = fxNotes[i]
@@ -456,8 +469,8 @@ export function MedisIsometricMotion() {
 
       const winD = fxOxy.open() * clock.dt
       const mPose = (tt: number) => dropPose(tt, -82, -26, 0.0)
-      const oPose = (tt: number) => dropPose(tt, 14, -84, 0.05)
-      const kPose = (tt: number) => dropPose(tt, 74, -18, 0.1)
+      const oPose = (tt: number) => dropPose(tt, 14, -84, 0.07)
+      const kPose = (tt: number) => dropPose(tt, 74, -18, 0.14)
 
       const mp = mPose(t)
       const op = oPose(t)

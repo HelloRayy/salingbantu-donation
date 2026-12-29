@@ -1,20 +1,20 @@
 .iso-panel {
-  --paper: #fbfbfd;
-  --ink: rgba(29, 29, 31, 0.16);
-  --ink-detail: rgba(29, 29, 31, 0.22);
-  --g1: #e5e5ea;
-  --g2: #d1d1d6;
-  --g3: #aeaeb2;
-  --hole: #c7c7cc;
-  --cast: rgba(0, 0, 0, 0.11);
-  --shadow-box: rgba(0, 0, 0, 0.09);
+  --paper: #ffffff;
+  --ink: rgba(28, 33, 30, 0.30);
+  --ink-detail: rgba(28, 33, 30, 0.36);
+  --g1: #f4f2ee;
+  --g2: #e7e4de;
+  --g3: #d6d2ca;
+  --hole: #262b28;
+  --cast: rgba(17, 17, 17, 0.11);
+  --shadow-box: rgba(17, 17, 17, 0.10);
   --med: #e11d48;
-  --med-soft: #fbd5de;
-  --oxy: #0a84ff;
-  --oxy-soft: #dceeff;
-  --cash: #30d158;
-  --cash-soft: #d8f8e0;
-  --wheel: #1d1d1f;
+  --med-soft: #ffe4e8;
+  --oxy: #045d36;
+  --oxy-soft: #dcfce7;
+  --cash: #0ea65b;
+  --cash-soft: #ccf85e;
+  --wheel: #1d1f1e;
   --k: 1;
   background: transparent;
   border-radius: 0;
@@ -41,9 +41,9 @@
   stroke-linecap: round;
 }
 
-.iso-panel .o { stroke: var(--ink); stroke-width: calc(1px * var(--k)); }
-.iso-panel .d { stroke: var(--ink-detail); stroke-width: calc(1px * var(--k)); fill: none; }
-.iso-panel .k { stroke: var(--ink); stroke-width: calc(1px * var(--k)); }
+.iso-panel .o { stroke: var(--ink); stroke-width: calc(1.35px * var(--k)); }
+.iso-panel .d { stroke: var(--ink-detail); stroke-width: calc(1.15px * var(--k)); fill: none; }
+.iso-panel .k { stroke: var(--ink); stroke-width: calc(1.2px * var(--k)); }
 .iso-panel .ink { fill: var(--shadow-box); }
 .iso-panel .hole { fill: var(--hole); }
 .iso-panel .paper { fill: var(--paper); }
