@@ -1,85 +1,88 @@
-import { For, createSignal, onCleanup } from 'solid-js'
-import { ArrowLeft, ArrowRight } from 'lucide-solid'
+import * as echarts from 'echarts'
+import { createSignal, onCleanup, onMount } from 'solid-js'
 
-interface PillarItem {
+interface AllocationSlice {
+  id: string
+  percent: number
   word: string
+  shortLabel: string
   title: string
-  description: string
   stat: string
   caption: string
-  shortLabel: string
   location: string
   image: string
+  color: string
 }
 
-const PILLARS: PillarItem[] = [
+const SLICES: AllocationSlice[] = [
   {
-    word: 'masker N95',
-    title: 'Masker Medis N95 & Obat ISPA',
-    description:
-      'Uang dari Donatur dibelanjakan langsung menjadi Paket Bantuan Lapangan berupa masker medis N95, inhaler, dan obat ISPA bagi warga terdampak kabut asap.',
+    id: 'medis',
+    percent: 40,
+    word: 'masker N95 & oksigen',
+    shortLabel: 'Alat Medis & Oksigen',
+    title: 'Masker Medis N95, Oksigen & Obat ISPA',
     stat: 'Rp 50rb',
-    caption: 'Melindungi 10 warga di Titik Operasi dan tercatat di Kabar Lapangan',
-    shortLabel: 'Masker N95 & obat ISPA',
-    location: 'Palangka Raya · Titik Operasi',
-    image: '/assets/powa/gallery-2.jpg',
+    caption: 'Melindungi 10 warga dari kabut asap',
+    location: 'Palangka Raya & Sampit · Titik Operasi',
+    image: '/assets/kalimantan/paket-medis.jpg',
+    color: '#045d36',
   },
   {
-    word: 'oksigen darurat',
-    title: 'Tabung Oksigen & Pos Napas',
-    description:
-      'Dana disalurkan untuk pengisian ulang tabung oksigen medis serta alat bantu napas darurat bagi balita, lansia, dan regu pemadam di garis depan.',
-    stat: 'Rp 150rb',
-    caption: '1x pengisian tabung oksigen darurat di pos kesehatan lapangan',
-    shortLabel: 'Tabung oksigen darurat',
-    location: 'Ketapang · Titik Operasi',
-    image: '/assets/powa/gallery-1.jpg',
-  },
-  {
-    word: 'pompa gambut',
-    title: 'Peralatan Pompa Sekat Gambut',
-    description:
-      'Setiap Penyaluran Dana membiayai selang tekanan tinggi dan bahan bakar pompa untuk membasahi lahan gambut kering agar titik api berhenti menyebar.',
+    id: 'pompa',
+    percent: 30,
+    word: 'pompa sekat gambut',
+    shortLabel: 'Pompa Gambut',
+    title: 'Peralatan Pompa & Pembasahan Gambut',
     stat: 'Rp 350rb',
-    caption: 'Dukungan operasional pompa pembasahan lahan gambut aktif',
-    shortLabel: 'Pompa sekat gambut',
-    location: 'Kubu Raya · Titik Operasi',
-    image: '/assets/powa/gallery-4.jpg',
+    caption: 'Operasional pompa pembasahan gambut',
+    location: 'Kubu Raya & Ketapang · Titik Operasi',
+    image: '/assets/kalimantan/paket-pompa.jpg',
+    color: '#0d8a50',
   },
   {
-    word: 'bibit endemik',
-    title: 'Bibit Endemik & Evakuasi Satwa',
-    description:
-      'Pascapemadaman, dana digunakan untuk pembibitan pohon endemik Kalimantan serta perlengkapan evakuasi satwa liar yang terjebak kabut asap.',
+    id: 'bibit',
+    percent: 20,
+    word: 'bibit endemik & satwa',
+    shortLabel: 'Bibit & Satwa',
+    title: 'Bibit Pohon Endemik & Evakuasi Satwa',
     stat: 'Rp 100rb',
-    caption: 'Menanam 5 bibit pohon endemik dan pakan evakuasi satwa',
-    shortLabel: 'Bibit & evakuasi satwa',
-    location: 'Tanjung Puting · Titik Operasi',
-    image: '/assets/powa/gallery-5.jpg',
+    caption: 'Menanam 5 bibit pohon endemik',
+    location: 'Tanjung Puting & Banjarbaru · Titik Operasi',
+    image: '/assets/kalimantan/paket-bibit.jpg',
+    color: '#ccf85e',
   },
-]
-
-const STEP_STYLES = [
-  { heightClass: 'lg:h-[46%]', bg: '#045d36' },
-  { heightClass: 'lg:h-[76%]', bg: '#05341f' },
-  { heightClass: 'lg:h-[100%]', bg: '#111412' },
+  {
+    id: 'relawan',
+    percent: 10,
+    word: 'logistik regu lapangan',
+    shortLabel: 'Regu Lapangan',
+    title: 'APD Panas & Logistik Regu Pemadam',
+    stat: 'Rp 150rb',
+    caption: 'Logistik harian 1 relawan lapangan',
+    location: '6 Titik Operasi · Kalimantan',
+    image: '/assets/kalimantan/paket-relawan.jpg',
+    color: '#111412',
+  },
 ]
 
 export function WhyCashSection() {
   const [activeIdx, setActiveIdx] = createSignal(0)
   const [swapping, setSwapping] = createSignal(false)
-  let swapTimer: number | undefined
 
-  const current = () => PILLARS[activeIdx()]
+  let chartHost: HTMLDivElement | undefined
+  let chartInstance: echarts.ECharts | undefined
+  let swapTimer: ReturnType<typeof setTimeout> | undefined
 
-  const otherIndices = () => [
-    (activeIdx() + 1) % PILLARS.length,
-    (activeIdx() + 2) % PILLARS.length,
-    (activeIdx() + 3) % PILLARS.length,
-  ]
+  const current = () => SLICES[activeIdx()]
 
-  const switchTo = (nextIdx: number) => {
+  const selectSlice = (nextIdx: number) => {
     if (nextIdx === activeIdx()) return
+
+    if (chartInstance) {
+      chartInstance.dispatchAction({ type: 'downplay', seriesIndex: 0 })
+      chartInstance.dispatchAction({ type: 'highlight', seriesIndex: 0, dataIndex: nextIdx })
+    }
+
     const reduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -90,15 +93,70 @@ export function WhyCashSection() {
     }
 
     setSwapping(true)
-    window.clearTimeout(swapTimer)
-    swapTimer = window.setTimeout(() => {
+    if (swapTimer !== undefined) clearTimeout(swapTimer)
+    swapTimer = setTimeout(() => {
       setActiveIdx(nextIdx)
       setSwapping(false)
-    }, 110)
+    }, 95)
   }
 
-  const handlePrev = () => switchTo((activeIdx() - 1 + PILLARS.length) % PILLARS.length)
-  const handleNext = () => switchTo((activeIdx() + 1) % PILLARS.length)
+  onMount(() => {
+    if (!chartHost) return
+
+    chartInstance = echarts.init(chartHost)
+    chartInstance.setOption({
+      series: [
+        {
+          name: 'Paket Bantuan Lapangan',
+          type: 'pie',
+          radius: ['58%', '92%'],
+          center: ['50%', '58%'],
+          startAngle: 180,
+          endAngle: 0,
+          padAngle: 4,
+          itemStyle: {
+            borderRadius: 8,
+          },
+          label: { show: false },
+          labelLine: { show: false },
+          emphasis: {
+            scale: true,
+            scaleSize: 6,
+            itemStyle: {
+              shadowBlur: 14,
+              shadowColor: 'rgba(17, 17, 17, 0.14)',
+            },
+          },
+          data: SLICES.map((s) => ({
+            value: s.percent,
+            name: s.shortLabel,
+            itemStyle: { color: s.color },
+          })),
+        },
+      ],
+    })
+
+    chartInstance.on('mouseover', (params) => {
+      if (typeof params.dataIndex === 'number') selectSlice(params.dataIndex)
+    })
+    chartInstance.on('click', (params) => {
+      if (typeof params.dataIndex === 'number') selectSlice(params.dataIndex)
+    })
+
+    const initTimer = setTimeout(() => {
+      chartInstance?.dispatchAction({ type: 'highlight', seriesIndex: 0, dataIndex: 0 })
+    }, 150)
+
+    const onResize = () => chartInstance?.resize()
+    window.addEventListener('resize', onResize)
+
+    onCleanup(() => {
+      clearTimeout(initTimer)
+      window.removeEventListener('resize', onResize)
+      chartInstance?.dispose()
+      chartInstance = undefined
+    })
+  })
 
   onCleanup(() => {
     if (swapTimer !== undefined) clearTimeout(swapTimer)
@@ -106,111 +164,88 @@ export function WhyCashSection() {
 
   return (
     <section
-      id="kenapa-donasi-uang"
-      class="relative z-20 w-full bg-white text-[#111111] py-16 sm:py-24 px-5 sm:px-8 lg:px-12"
+      id="paket-bantuan"
+      class="relative z-20 w-full bg-[#faf9f7] text-[#111111] py-14 sm:py-20 px-4 sm:px-8"
     >
-      <div class="max-w-[1440px] mx-auto">
-        {/* Header Row */}
-        <div class="flex items-end justify-between gap-4 mb-8 sm:mb-10">
-          <div>
-            <p class="text-[13px] font-semibold tracking-[-0.01em] text-[#045d36]">
-              Paket Bantuan Lapangan
-            </p>
-            <h2 class="mt-1.5 font-bold text-[clamp(1.85rem,3.6vw,2.75rem)] leading-[1.08] tracking-[-0.03em] text-[#111111]">
-              Dari uang Anda, wujudkan{' '}
-              <span class="text-[#045d36]">{current().word}</span>
-            </h2>
-          </div>
+      <div class="max-w-[1128px] mx-auto bg-white border border-black/[0.08] rounded-[28px] px-5 sm:px-10 lg:px-14 py-10 sm:py-14 text-center">
+        <p class="text-[11px] font-bold tracking-[0.14em] uppercase text-[#045d36]">
+          Paket Bantuan Lapangan
+        </p>
 
-          <div class="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={handlePrev}
-              aria-label="Paket bantuan sebelumnya"
-              class="w-10 h-10 rounded-full bg-[#f6f4f2] hover:bg-[#eae7e2] active:scale-[0.94] text-[#111111] flex items-center justify-center transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#045d36] focus-visible:outline-offset-2"
-            >
-              <ArrowLeft class="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={handleNext}
-              aria-label="Paket bantuan berikutnya"
-              class="w-10 h-10 rounded-full bg-[#f6f4f2] hover:bg-[#eae7e2] active:scale-[0.94] text-[#111111] flex items-center justify-center transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#045d36] focus-visible:outline-offset-2"
-            >
-              <ArrowRight class="w-4 h-4" />
-            </button>
+        <h2 class="mt-2.5 mx-auto max-w-[18ch] font-bold text-[clamp(1.9rem,3.6vw,2.75rem)] leading-[1.06] tracking-[-0.03em] text-[#111111] text-balance">
+          Dari uang Anda, wujudkan{' '}
+          <span class="text-[#045d36]">{current().word}</span>
+        </h2>
+
+        <p class="mt-3 mx-auto max-w-[52ch] text-[14.5px] sm:text-[15.5px] leading-[1.55] text-[#5c5c5c]">
+          Arahkan kursor atau ketuk lengkungan diagram untuk melihat wujud pembelanjaan dana di Titik Operasi Kalimantan.
+        </p>
+
+        {/* Semi-Circle Arch Meter (ECharts) */}
+        <div class="relative max-w-[440px] h-[190px] sm:h-[205px] mx-auto mt-3 overflow-hidden">
+          <div ref={chartHost} class="w-full h-[305px] sm:h-[325px]" />
+          <div class="pointer-events-none absolute inset-x-0 bottom-2.5 text-center">
+            <span class="block text-[36px] sm:text-[42px] font-bold leading-none tracking-[-0.04em] text-[#111111] tabular-nums">
+              {current().percent}%
+            </span>
+            <span class="mt-1 block text-[12px] font-semibold text-[#045d36]">
+              {current().shortLabel}
+            </span>
           </div>
         </div>
 
-        {/* Main Flush Architectural Stage */}
-        <div class="grid grid-cols-1 lg:grid-cols-[1.58fr_1fr] gap-3 lg:gap-0 lg:h-[468px] items-end">
-          {/* Left Active Card (aligned to exact 20px bottom baseline with right bars) */}
-          <div class="bg-[#edf4f1] lg:h-[96%] rounded-[6px] lg:rounded-r-none p-4 sm:p-5 grid grid-cols-1 md:grid-cols-[0.76fr_1.24fr] gap-5">
-            {/* Copy + Big Stat Column */}
+        {/* Centered Photo Showcase + Floating Chips */}
+        <div class="relative max-w-[740px] mx-auto mt-4">
+          <div class="relative h-[260px] sm:h-[320px] rounded-[20px] overflow-hidden bg-[#111412] border border-black/[0.08]">
+            <img
+              src={current().image}
+              alt={current().title}
+              class={`w-full h-full object-cover transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${
+                swapping() ? 'opacity-60 scale-[0.985]' : 'opacity-100 scale-100'
+              }`}
+            />
             <div
-              class={`flex flex-col justify-between py-1 px-1 transition-[opacity,filter,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${
-                swapping() ? 'opacity-35 blur-[2px] translate-y-1' : 'opacity-100 blur-0 translate-y-0'
+              aria-hidden="true"
+              class="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/85 via-black/35 to-transparent pointer-events-none"
+            />
+            <div
+              class={`absolute inset-x-5 sm:inset-x-6 bottom-5 text-left text-white transition-[opacity,transform] duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] ${
+                swapping() ? 'opacity-35 translate-y-1' : 'opacity-100 translate-y-0'
               }`}
             >
-              <div>
-                <h3 class="text-[14px] font-bold text-[#111111]">{current().title}</h3>
-                <p class="mt-2.5 text-[13.5px] leading-[1.58] text-[#3d4743]">
-                  {current().description}
-                </p>
-              </div>
-
-              <div class="mt-8 md:mt-0">
-                <p class="text-[40px] sm:text-[46px] font-bold leading-none tracking-[-0.03em] text-[#111111] tabular-nums">
-                  {current().stat}
-                </p>
-                <p class="mt-2 text-[12.5px] font-semibold leading-[1.35] text-[#111111]">
-                  {current().caption}
-                </p>
-              </div>
-            </div>
-
-            {/* Clean Photo Frame */}
-            <div class="relative min-h-[260px] md:min-h-0 h-full rounded-[4px] overflow-hidden bg-[#111412]">
-              <img
-                src={current().image}
-                alt={current().title}
-                class={`w-full h-full object-cover transition-[opacity,transform] duration-250 ease-[cubic-bezier(0.23,1,0.32,1)] ${
-                  swapping() ? 'opacity-65 scale-[0.985]' : 'opacity-100 scale-100'
-                }`}
-              />
-              <div
-                aria-hidden="true"
-                class="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/70 via-black/25 to-transparent pointer-events-none"
-              />
-              <span class="absolute left-4 bottom-3.5 text-[12px] font-medium text-white/95">
+              <span class="block text-[10.5px] font-bold tracking-[0.06em] uppercase text-[#ccf85e]">
                 {current().location}
               </span>
+              <h3 class="mt-1 text-[17px] sm:text-[20px] font-bold leading-tight tracking-[-0.02em]">
+                {current().title}
+              </h3>
             </div>
           </div>
 
-          {/* Right Flush Stepped Bars (0px gap staircase: #045d36 -> #05341f -> #111412) */}
-          <div class="grid grid-cols-3 gap-0 lg:h-full items-end">
-            <For each={otherIndices()}>
-              {(pillarIdx, slot) => {
-                const item = () => PILLARS[pillarIdx]
-                const style = STEP_STYLES[slot()]
-                return (
-                  <button
-                    type="button"
-                    onClick={() => switchTo(pillarIdx)}
-                    style={{ background: style.bg }}
-                    class={`group relative h-[156px] ${style.heightClass} w-full rounded-t-[4px] px-4 sm:px-5 pt-5 pb-5 sm:pb-6 text-left text-white flex flex-col justify-between cursor-pointer transition-[filter,transform] duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] hover:brightness-110 active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-[#045d36] focus-visible:outline-offset-[-2px]`}
-                  >
-                    <span class="text-[26px] sm:text-[34px] font-bold leading-none tracking-[-0.03em] tabular-nums">
-                      {item().stat}
-                    </span>
-                    <span class="text-[11.5px] sm:text-[12.5px] leading-[1.35] font-medium text-white/85">
-                      {item().shortLabel}
-                    </span>
-                  </button>
-                )
-              }}
-            </For>
+          {/* Left Floating Impact Chip */}
+          <div
+            class={`mt-3 md:mt-0 md:absolute md:-left-7 md:top-6 md:max-w-[200px] bg-white border border-black/[0.08] rounded-[14px] px-4 py-3 text-left shadow-[0_12px_26px_-8px_rgba(17,17,17,0.14)] transition-[opacity,transform] duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] ${
+              swapping() ? 'opacity-40 translate-y-1' : 'opacity-100 translate-y-0'
+            }`}
+          >
+            <div class="text-[10.5px] font-semibold text-[#045d36]">Dampak Langsung</div>
+            <div class="mt-0.5 text-[20px] font-bold tracking-[-0.02em] text-[#111111] tabular-nums">
+              {current().stat}
+            </div>
+            <div class="mt-0.5 text-[11px] leading-[1.35] text-[#5c5c5c]">
+              {current().caption}
+            </div>
+          </div>
+
+          {/* Right Floating Transparency Chip */}
+          <div class="mt-2.5 md:mt-0 md:absolute md:-right-7 md:bottom-7 md:max-w-[215px] bg-white border border-black/[0.08] rounded-[14px] px-4 py-3 text-left shadow-[0_12px_26px_-8px_rgba(17,17,17,0.14)]">
+            <div class="text-[10.5px] font-semibold text-[#045d36]">Transparansi</div>
+            <div class="mt-0.5 text-[20px] font-bold tracking-[-0.02em] text-[#111111] tabular-nums">
+              0% Potongan
+            </div>
+            <div class="mt-0.5 text-[11px] leading-[1.35] text-[#5c5c5c]">
+              100% masuk Penyaluran Dana &amp; Kabar Lapangan
+            </div>
           </div>
         </div>
       </div>
