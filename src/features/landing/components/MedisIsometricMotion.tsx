@@ -186,8 +186,9 @@ export function MedisIsometricMotion() {
     const shOxy = el('path', { class: 'cast', opacity: '0' }, gShadows)
     const shKit = el('path', { class: 'cast', opacity: '0' }, gShadows)
 
+    const gStretcher = el('g', {}, gOutside)
     const fxStretcher = iso.echo(
-      el('g', {}, gOutside),
+      gStretcher,
       (g) => ({
         rails: el('path', { class: 'o g3' }, g),
         bedTop: el('path', { class: 'o med-soft' }, g),
@@ -198,8 +199,9 @@ export function MedisIsometricMotion() {
       { shutter: 90, spacing: 2 },
     )
 
+    const gOxy = el('g', {}, gOutside)
     const fxOxy = iso.echo(
-      el('g', {}, gOutside),
+      gOxy,
       (g) => ({
         trolley: el('path', { class: 'o g2' }, g),
         wheels: el('path', { class: 'k wheel' }, g),
@@ -214,8 +216,9 @@ export function MedisIsometricMotion() {
       { shutter: 90, spacing: 2 },
     )
 
+    const gKit = el('g', {}, gOutside)
     const fxKit = iso.echo(
-      el('g', {}, gOutside),
+      gKit,
       (g) => ({
         top: el('path', { class: 'o paper' }, g),
         front: el('path', { class: 'o g1' }, g),
@@ -230,7 +233,6 @@ export function MedisIsometricMotion() {
     const easeClose = gsap.parseEase('power2.inOut')
     const easeOpen = gsap.parseEase('back.out(1.45)')
     const easeBounce = gsap.parseEase('bounce.out')
-    const easeBackIn = gsap.parseEase('power2.in')
 
     function boxOpenAmount(t: number) {
       const p = (((t % LOOP) + LOOP) % LOOP) / LOOP
@@ -269,7 +271,7 @@ export function MedisIsometricMotion() {
       const tStart = 0.61 + delay
       const tLand = tStart + 0.21
       const tHold = 0.90
-      if (p < tStart) return { x: BCX - 14, y: BCY - 10, z: -80, outside: false, shadowOp: 0 }
+      if (p < tStart) return { x: BCX - 14, y: BCY - 10, z: -80, outside: false, shadowOp: 0, opacity: 0 }
       const tx = BCX + targetDx * (LOCKED_CFG.dropSpread / 66)
       const ty = BCY + targetDy * (LOCKED_CFG.dropSpread / 66)
       if (p < tLand) {
@@ -280,16 +282,18 @@ export function MedisIsometricMotion() {
           u < 0.45
             ? BZ1 - 12 + (LOCKED_CFG.dropHeight + 12) * Math.sin((u / 0.45) * (Math.PI / 2))
             : (BZ1 + LOCKED_CFG.dropHeight) * (1 - easeBounce((u - 0.45) / 0.55))
-        return { x, y, z, outside: z > BZ1 - 4 || u > 0.32, shadowOp: u > 0.35 ? 0.55 : 0 }
+        return { x, y, z, outside: z > BZ1 - 4 || u > 0.32, shadowOp: u > 0.35 ? 0.55 : 0, opacity: 1 }
       }
-      if (p < tHold) return { x: tx, y: ty, z: 0, outside: true, shadowOp: 0.75 }
-      const u = easeBackIn((p - tHold) / (1 - tHold))
+      if (p < tHold) return { x: tx, y: ty, z: 0, outside: true, shadowOp: 0.75, opacity: 1 }
+      // Fade out in place at the end of the loop without flying back into the box
+      const fade = Math.max(0, 1 - (p - tHold) / 0.08)
       return {
-        x: tx + (BCX - 14 - tx) * u,
-        y: ty + (BCY - 10 - ty) * u,
-        z: 4 * 52 * u * (1 - u) - 65 * u * u,
+        x: tx,
+        y: ty,
+        z: 0,
         outside: true,
-        shadowOp: Math.max(0, 0.75 * (1 - u * 1.5)),
+        shadowOp: 0.75 * fade,
+        opacity: fade,
       }
     }
 
@@ -526,6 +530,9 @@ export function MedisIsometricMotion() {
       const mp = mPose(t)
       const op = oPose(t)
       const kp = kPose(t)
+      gStretcher.setAttribute('opacity', mp.opacity.toFixed(2))
+      gOxy.setAttribute('opacity', op.opacity.toFixed(2))
+      gKit.setAttribute('opacity', kp.opacity.toFixed(2))
       updateShadow(shStretcher, mp.x, mp.y, 56, 26, mp.shadowOp)
       updateShadow(shOxy, op.x - 14, op.y - 14, 28, 28, op.shadowOp)
       updateShadow(shKit, kp.x, kp.y, 38, 28, kp.shadowOp)
