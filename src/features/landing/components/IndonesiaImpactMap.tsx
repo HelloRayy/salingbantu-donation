@@ -64,7 +64,6 @@ const GLOBE_CONFIG = {
 }
 
 const RAD = Math.PI / 180
-const STEPS = 48
 const ROUTE_DURATION_SEC = 4.0
 
 /** A place on the globe in COBE's coordinate system */
@@ -186,27 +185,30 @@ export function IndonesiaImpactMap(_props: IndonesiaImpactMapProps) {
         const near = project(a, GLOBE_CONFIG.phi, GLOBE_CONFIG.theta)
         const far = project(b, GLOBE_CONFIG.phi, GLOBE_CONFIG.theta)
 
-        // Walk great-circle arc from origin island to Kalimantan with smooth lift
-        const dot = Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))
-        const gap = Math.max(0.001, Math.acos(dot))
-        const sinGap = Math.sin(gap)
+        const [headX, headY] = screen(near)
+        const [tailX, tailY] = screen(far)
 
-        const pts: string[] = []
-        for (let step = 0; step <= STEPS; step += 1) {
-          const t = step / STEPS
-          const lift = (1 + 1.45 * gap * t * (1 - t)) / sinGap
-          const k = Math.sin((1 - t) * gap)
-          const l = Math.sin(t * gap)
-          const p3: [number, number, number] = [
-            (a[0] * k + b[0] * l) * lift,
-            (a[1] * k + b[1] * l) * lift,
-            (a[2] * k + b[2] * l) * lift,
-          ]
-          const [sx, sy] = screen(project(p3, GLOBE_CONFIG.phi, GLOBE_CONFIG.theta))
-          pts.push(`${sx.toFixed(1)} ${sy.toFixed(1)}`)
+        // Graceful high-arch quadratic curve in screen space (guarantees smooth bow even on short/vertical routes like Bali -> Kalimantan)
+        const dx = tailX - headX
+        const dy = tailY - headY
+        const dist = Math.max(1, Math.hypot(dx, dy))
+        let nx = -dy / dist
+        let ny = dx / dist
+        // Prefer bowing upward (negative Y); for near-vertical routes, bow gently left/northwest
+        if (Math.abs(ny) < 0.25) {
+          if (nx > 0) {
+            nx = -nx
+            ny = -ny
+          }
+        } else if (ny > 0) {
+          nx = -nx
+          ny = -ny
         }
+        const archHeight = Math.max(48, Math.min(130, dist * 0.36))
+        const ctrlX = (headX + tailX) / 2 + nx * archHeight
+        const ctrlY = (headY + tailY) / 2 + ny * archHeight
 
-        const pathD = `M${pts.join('L')}`
+        const pathD = `M${headX.toFixed(1)} ${headY.toFixed(1)} Q${ctrlX.toFixed(1)} ${ctrlY.toFixed(1)} ${tailX.toFixed(1)} ${tailY.toFixed(1)}`
         trackPathRef.setAttribute('d', pathD)
         linePathRef.setAttribute('d', pathD)
         coinPathRef.setAttribute('d', pathD)
@@ -218,11 +220,8 @@ export function IndonesiaImpactMap(_props: IndonesiaImpactMapProps) {
 
         linePathRef.style.strokeDashoffset = `${1 - drawn}`
         linePathRef.style.opacity = drawn > 0 ? '1' : '0'
-        coinPathRef.style.strokeDashoffset = `${0.08 - beat * 1.16}`
+        coinPathRef.style.strokeDashoffset = `${0.1 - beat * 1.18}`
         coinPathRef.style.opacity = beat > 0 && drawn === 1 ? '1' : '0'
-
-        const [headX, headY] = screen(near)
-        const [tailX, tailY] = screen(far)
 
         gradRef.setAttribute('x1', `${headX}`)
         gradRef.setAttribute('y1', `${headY}`)
@@ -230,12 +229,16 @@ export function IndonesiaImpactMap(_props: IndonesiaImpactMapProps) {
         gradRef.setAttribute('y2', `${tailY}`)
 
         if (fromTagRef) {
+          const showFrom = routeElapsed > 0.15
           fromTagRef.style.translate = `${headX.toFixed(1)}px ${headY.toFixed(1)}px`
-          fromTagRef.dataset.shown = `${routeElapsed > 0.15}`
+          fromTagRef.style.opacity = showFrom ? '1' : '0'
+          fromTagRef.dataset.shown = `${showFrom}`
         }
         if (toTagRef) {
+          const showTo = drawn > 0.94
           toTagRef.style.translate = `${tailX.toFixed(1)}px ${tailY.toFixed(1)}px`
-          toTagRef.dataset.shown = `${drawn > 0.94}`
+          toTagRef.style.opacity = showTo ? '1' : '0'
+          toTagRef.dataset.shown = `${showTo}`
         }
       }
 
@@ -262,7 +265,7 @@ export function IndonesiaImpactMap(_props: IndonesiaImpactMapProps) {
   })
 
   return (
-    <div class="relative w-full bg-white overflow-hidden pt-4 sm:pt-8 pb-6">
+    <div class="relative w-full bg-white overflow-hidden pt-4 sm:pt-8 pb-0">
       {/* Spacious Half-Earth Viewport */}
       <div
         ref={stageRef}
@@ -279,7 +282,7 @@ export function IndonesiaImpactMap(_props: IndonesiaImpactMapProps) {
           />
         </div>
 
-        {/* GlobePayments-style 3-layer SVG Great-Circle Arc + White Traveling Spark */}
+        {/* GlobePayments-style 3-layer SVG Arc (Option C: Emerald -> Amber) + White Traveling Spark */}
         <svg
           aria-hidden="true"
           fill="none"
@@ -289,56 +292,73 @@ export function IndonesiaImpactMap(_props: IndonesiaImpactMapProps) {
           <defs>
             <linearGradient ref={gradRef} id="sb-donation-arc-grad" gradientUnits="userSpaceOnUse">
               <stop offset="0%" stop-color="#045d36" />
-              <stop offset="55%" stop-color="#0d8a53" />
-              <stop offset="100%" stop-color="#1fec81" />
+              <stop offset="45%" stop-color="#10b981" />
+              <stop offset="78%" stop-color="#f59e0b" />
+              <stop offset="100%" stop-color="#f97316" />
             </linearGradient>
           </defs>
-          <path ref={trackPathRef} stroke="rgba(17,17,17,0.10)" stroke-width="1.5" />
+          <path ref={trackPathRef} stroke="rgba(17,17,17,0.08)" stroke-width="2" />
           <path
             ref={linePathRef}
             stroke="url(#sb-donation-arc-grad)"
-            stroke-width="2.75"
+            stroke-width="3.6"
             pathLength="1"
             stroke-dasharray="1 2"
           />
           <path
             ref={coinPathRef}
             stroke="#ffffff"
-            stroke-width="2.75"
+            stroke-width="3.4"
             pathLength="1"
-            stroke-dasharray=".08 2"
+            stroke-dasharray=".1 2"
             class="transition-opacity"
           />
         </svg>
 
-        {/* Origin Island Pin + Floating White Pill Tag */}
+        {/* Origin Island Pin (Emerald + 3px White Ring) + Pure White Pill Badge */}
         <div
           ref={fromTagRef}
           data-shown="false"
-          class="group pointer-events-none absolute top-0 left-0 z-20"
+          style={{
+            opacity: '0',
+            transition: 'opacity 300ms cubic-bezier(0.23, 1, 0.32, 1)',
+          }}
+          class="pointer-events-none absolute top-0 left-0 z-20"
         >
-          <span class="absolute -top-[5px] -left-[5px] w-2.5 h-2.5 rounded-full bg-[#045d36] border-2 border-white shadow-xs opacity-0 transition-opacity duration-300 group-data-[shown=true]:opacity-100" />
-          <span class="absolute left-0 top-3 -translate-x-1/2 rounded-full bg-white px-3 py-1.5 text-[12.5px] leading-none font-semibold whitespace-nowrap text-[#111111] tabular-nums opacity-0 scale-90 shadow-[0_0_0_1px_rgba(17,17,17,0.08),0_8px_20px_-6px_rgba(17,17,17,0.22)] transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] group-data-[shown=true]:opacity-100 group-data-[shown=true]:scale-100">
-            {currentRoute().fromLabel} · {currentRoute().amount}
+          <span class="absolute -top-[7px] -left-[7px] w-3.5 h-3.5 rounded-full bg-[#045d36] border-[3px] border-white shadow-[0_2px_8px_rgba(17,17,17,0.22)]" />
+          <span class="absolute left-0 top-4 -translate-x-1/2 inline-flex items-center gap-1.5 rounded-full bg-white border border-black/[0.10] px-4 py-2 text-[13.5px] leading-none font-semibold tracking-[-0.015em] whitespace-nowrap text-[#111111] tabular-nums shadow-[0_6px_18px_-4px_rgba(17,17,17,0.14)]">
+            <span class="font-medium text-[#5c605e]">{currentRoute().fromLabel}</span>
+            <span class="text-[#111111]/25">·</span>
+            <span>{currentRoute().amount}</span>
           </span>
         </div>
 
-        {/* Kalimantan Destination Pin + Floating Pill Tag (replaces big green circle) */}
+        {/* Kalimantan Destination Pin (Amber + 3px White Ring) + Pure White Pill Badge */}
         <div
           ref={toTagRef}
           data-shown="false"
-          class="group pointer-events-none absolute top-0 left-0 z-20"
+          style={{
+            opacity: '0',
+            transition: 'opacity 300ms cubic-bezier(0.23, 1, 0.32, 1)',
+          }}
+          class="pointer-events-none absolute top-0 left-0 z-20"
         >
-          <span class="absolute -top-[5px] -left-[5px] w-2.5 h-2.5 rounded-full bg-[#1fec81] border-2 border-white shadow-xs opacity-0 transition-opacity duration-300 group-data-[shown=true]:opacity-100" />
-          <span class="absolute left-0 bottom-3 -translate-x-1/2 rounded-full bg-[#111111] px-3 py-1.5 text-[12.5px] leading-none font-semibold whitespace-nowrap text-white tabular-nums opacity-0 scale-90 shadow-[0_8px_20px_-6px_rgba(17,17,17,0.35)] transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] group-data-[shown=true]:opacity-100 group-data-[shown=true]:scale-100">
-            Kalimantan · +{currentRoute().amount}
+          <span class="absolute -top-[7px] -left-[7px] w-3.5 h-3.5 rounded-full bg-[#f97316] border-[3px] border-white shadow-[0_2px_8px_rgba(17,17,17,0.22)]" />
+          <span class="absolute left-0 bottom-4 -translate-x-1/2 inline-flex items-center gap-1.5 rounded-full bg-white border border-black/[0.10] px-4 py-2 text-[13.5px] leading-none font-semibold tracking-[-0.015em] whitespace-nowrap text-[#111111] tabular-nums shadow-[0_6px_18px_-4px_rgba(17,17,17,0.14)]">
+            <span class="font-medium text-[#5c605e]">Kalimantan</span>
+            <span class="text-[#111111]/25">·</span>
+            <span class="text-[#045d36]">+{currentRoute().amount}</span>
           </span>
         </div>
 
-        {/* Soft bottom horizon melt into pure white Section 4 */}
+        {/* Soft bottom horizon melt into pure white */}
         <div
           aria-hidden="true"
-          class="pointer-events-none absolute inset-x-0 bottom-0 h-28 sm:h-36 bg-gradient-to-t from-white via-white/80 to-transparent z-20"
+          class="pointer-events-none absolute inset-x-0 bottom-0 h-40 sm:h-52 z-20"
+          style={{
+            background:
+              'linear-gradient(to top, #ffffff 0%, #ffffff 22%, rgba(255,255,255,0.88) 52%, rgba(255,255,255,0) 100%)',
+          }}
         />
       </div>
     </div>

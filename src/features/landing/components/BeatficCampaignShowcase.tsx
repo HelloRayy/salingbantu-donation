@@ -115,11 +115,14 @@ export function BeatficCampaignShowcase(props: BeatficCampaignShowcaseProps) {
             {formatRupiahFull(totalRaised())}
           </h2>
 
-          <p class="sb-gf-reveal mt-3 text-[12px] sm:text-[14px] font-semibold uppercase tracking-[0.14em] text-[#111111]/70 tabular-nums">
-            TERKUMPUL SECARA REALTIME DARI {donorCount()} DONATUR TERVERIFIKASI
+          <p class="sb-gf-reveal mt-4 text-[14px] sm:text-[15px] leading-snug tracking-[-0.01em] text-[#555857]">
+            Terkumpul secara realtime dari{' '}
+            <strong class="font-semibold text-[#111111] tabular-nums">
+              {donorCount().toLocaleString('id-ID')} donatur terverifikasi
+            </strong>
           </p>
 
-          <p class="sb-gf-reveal mt-5 max-w-[540px] mx-auto text-[15px] sm:text-[16px] leading-[1.55] text-[#4a4d4c]">
+          <p class="sb-gf-reveal mt-5 max-w-[520px] mx-auto text-[15px] sm:text-[16px] leading-[1.6] text-[#555857]">
             Mulai berdonasi dalam hitungan detik lewat QRIS dan pantau penyaluran dana
             langsung di halaman ini.
           </p>

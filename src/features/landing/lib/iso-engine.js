@@ -2,6 +2,7 @@
 // Tiny isometric engine: 3D points -> 2D path strings. Shapes that rotate in 3D are
 // re-projected every frame, so their outlines never get scaled and strokes stay uniform.
 (function () {
+  if (typeof window === 'undefined') return;
   const NS = 'http://www.w3.org/2000/svg';
   const v = {
     add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
@@ -163,7 +164,32 @@
     return bad;
   }
 
-  window.ISO = { v, q, projector, pathOf, pathMany, ring, hull, el, track, r2, shutterClock, fit, paintOrder, overlaps };
+  // Clip a 3D polygon against the half-space z >= zMin (Sutherland-Hodgman)
+  function clipZ(poly, zMin) {
+    if (!poly || poly.length === 0) return [];
+    const out = [];
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i];
+      const b = poly[(i + 1) % poly.length];
+      const aIn = a[2] >= zMin;
+      const bIn = b[2] >= zMin;
+      if (aIn && bIn) {
+        out.push(b);
+      } else if (aIn && !bIn) {
+        const t = (zMin - a[2]) / (b[2] - a[2] || 1e-9);
+        out.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), zMin]);
+      } else if (!aIn && bIn) {
+        const t = (zMin - a[2]) / (b[2] - a[2] || 1e-9);
+        out.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), zMin]);
+        out.push(b);
+      }
+    }
+    return out;
+  }
+
+  const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  window.ISO = { v, q, projector, pathOf, pathMany, ring, hull, clipZ, el, track, r2, shutterClock, clock: shutterClock, reduced, fit, paintOrder, overlaps };
 })();
 
 // ---------------------------------------------------------------------------------------------
@@ -180,6 +206,7 @@
 // The package moves HTML layers with DOMMatrix samples; here each copy is re-projected from the
 // scene's own 3D pose at its sub-frame time, so the streak follows arcs, flips and spins exactly.
 (function () {
+  if (typeof window === 'undefined') return;
   // 90° keeps mid-flight items readable; 180° (package default) smears them. Per-element opts override.
   const MB = { shutter: 90, spacing: 1.5, copies: 16, enabled: true };
 
