@@ -17,7 +17,7 @@ export function MonumentalFooter(props: { onDonateClick?: () => void }) {
           </div>
 
           <div class="lg:col-span-5 lg:text-right">
-            <p class="font-extrabold italic lowercase text-[max(2rem,28px)] sm:text-[min(4.2vw,3.5rem)] leading-[0.86] tracking-[-0.02em] text-[#d7aaff]">
+            <p class="font-extrabold italic lowercase text-[max(2rem,28px)] sm:text-[min(4.2vw,3.5rem)] leading-[0.86] tracking-[-0.02em] text-[#ccf85e]">
               bantu sesama,<br />kawal dananya.
             </p>
           </div>
@@ -29,7 +29,7 @@ export function MonumentalFooter(props: { onDonateClick?: () => void }) {
             <button
               type="button"
               onClick={() => props.onDonateClick?.()}
-              class="text-white hover:text-[#d7aaff] underline underline-offset-4 cursor-pointer transition-colors"
+              class="text-white hover:text-[#ccf85e] underline underline-offset-4 cursor-pointer transition-colors"
             >
               Mulai Donasi
             </button>

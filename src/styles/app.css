@@ -8,10 +8,10 @@
   --sb-muted: #adabaa;
 
   /* Default POWA purple accent — dynamically overridden by CMS campaign accent_color */
-  --campaign-accent: #a133ff;
-  --campaign-accent-hover: #b35efd;
-  --campaign-accent-soft: #d7aaff;
-  --campaign-accent-tint: #f6ebff;
+  --campaign-accent: #ccf85e;
+  --campaign-accent-hover: #d9fc7e;
+  --campaign-accent-soft: #ccf85e;
+  --campaign-accent-tint: #f4fde0;
 
   --primary-font: "Figtree", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }

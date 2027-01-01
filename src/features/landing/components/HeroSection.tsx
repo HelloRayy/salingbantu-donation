@@ -8,10 +8,10 @@ export interface HeroSectionProps {
   ready?: boolean
 }
 
-const TITLE_WORDS = ['CREATE', '+', 'DONATE']
-const SUBTITLE_WORDS = ['TO', 'FIGHT', 'THE', 'ABUSE', 'AGAINST', 'WOMEN']
+const TITLE_WORDS = ['SALING', '+', 'BANTU']
+const SUBTITLE_WORDS = ['DARURAT', 'KABUT', 'ASAP', 'KALIMANTAN']
 const DESCRIPTION_WORDS =
-  "A safe future for women won't happen by itself. We have to design it. Create and donate to our logo by contributing your own unique female symbol. Let's protect women by design, one symbol at a time. POWA supports women experiencing gender-based violence, providing them with essential services, legal support and safe shelter.".split(
+  'Satu langkah kecil hari ini berarti napas baru bagi ribuan keluarga di Kalimantan. Salurkan bantuanmu dalam hitungan detik melalui QRIS tanpa potongan administrasi, dan pantau langsung realisasi setiap paket medis, logistik pemadam, hingga pemulihan lahan gambut di halaman ini.'.split(
     ' ',
   )
 
@@ -70,33 +70,41 @@ export function HeroSection(props: HeroSectionProps) {
       {/* Background photo */}
       <img
         ref={bgRef}
-        src="/assets/powa/hero.jpeg"
-        alt="decorative image"
+        src="/assets/kalimantan/hero-2.avif"
+        alt="Relawan menghadapi kebakaran hutan gambut di Kalimantan"
+        fetchpriority="high"
+        decoding="async"
         class="absolute inset-0 h-full w-full object-cover object-center will-change-transform"
       />
 
-      {/* Fade-in shadow overlay ready immediately when waterfall lands on hero */}
+      {/* Subtle atmospheric scrim so white headline pops while embers stay vivid */}
       <div
         aria-hidden="true"
         class="absolute inset-0 pointer-events-none select-none opacity-100"
       >
-        <div class="sb-stone-grain absolute inset-0 opacity-40 mix-blend-overlay" />
-        <div class="absolute inset-0 bg-black/45" />
+        <div class="sb-stone-grain absolute inset-0 opacity-30 mix-blend-overlay" />
         <div
-          class="absolute bottom-0 left-0 right-0 h-[63%]"
+          class="absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(ellipse 72% 60% at 50% 48%, rgba(0, 0, 0, 0.44) 0%, rgba(0, 0, 0, 0.24) 58%, rgba(0, 0, 0, 0.46) 100%)',
+          }}
+        />
+        <div
+          class="absolute bottom-0 left-0 right-0 h-[48%]"
           style={{
             background: 'linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.72) 100%)',
           }}
         />
       </div>
 
-      {/* Exact Land_content geometry locked to 1520x848 target measurements */}
+      {/* Exact Land_content geometry locked with calibrated -54px vertical offset */}
       <div
         ref={contentRef}
-        class="relative z-10 top-[max(2.5625rem,28.7px)] flex flex-col items-center justify-center text-center px-[max(1.5rem,16.8px)] gap-[12px] md:gap-[15px]"
+        class="relative z-10 top-[max(2.5625rem,28.7px)] -translate-y-[54px] flex flex-col items-center justify-center text-center px-[max(1.5rem,16.8px)] gap-[12px] md:gap-[15px]"
       >
         {/* H1: exact 131.25px @ 1520w, Figtree 800 italic, line-height 80%, tracking -0.02em */}
-        <h1 class="font-extrabold italic uppercase whitespace-nowrap text-[max(3.375rem,37.8px)] md:text-[min(8.635vw,131.25px)] leading-[0.8] tracking-[-0.02em] text-white">
+        <h1 class="font-extrabold italic uppercase whitespace-nowrap text-[clamp(2rem,9.2vw,3.375rem)] md:text-[min(8.635vw,131.25px)] leading-[0.8] tracking-[-0.02em] text-white">
           <For each={TITLE_WORDS}>
             {(word, i) => (
               <>
@@ -115,7 +123,7 @@ export function HeroSection(props: HeroSectionProps) {
         </h1>
 
         {/* Subtitle: exact 62.82px @ 1520w, Figtree 800 italic, line-height 80%, tracking -0.02em */}
-        <span class="font-extrabold italic uppercase sm:whitespace-nowrap text-[max(2rem,22.4px)] md:text-[min(4.132vw,62.82px)] leading-[0.8] tracking-[-0.02em] text-white">
+        <span class="font-extrabold italic uppercase sm:whitespace-nowrap text-[clamp(1.25rem,5.4vw,2rem)] md:text-[min(4.132vw,62.82px)] leading-[0.8] tracking-[-0.02em] text-white">
           <For each={SUBTITLE_WORDS}>
             {(word, i) => (
               <>

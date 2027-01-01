@@ -111,7 +111,7 @@ export function BeatficCampaignShowcase(props: BeatficCampaignShowcaseProps) {
             Lebih dari
           </p>
 
-          <h2 class="sb-gf-reveal mt-1 font-bold text-[clamp(2.65rem,8.2vw,6rem)] leading-[0.96] tracking-[-0.03em] text-[#111111] tabular-nums whitespace-nowrap">
+          <h2 class="sb-gf-reveal mt-1 font-bold text-[clamp(1.85rem,8.2vw,6rem)] leading-[0.96] tracking-[-0.03em] text-[#111111] tabular-nums whitespace-nowrap">
             {formatRupiahFull(totalRaised())}
           </h2>
 

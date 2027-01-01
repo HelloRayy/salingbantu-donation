@@ -56,7 +56,7 @@ export function LandingHeader(props: LandingHeaderProps) {
           data-header-reveal
           class="text-white text-[11px] sm:text-[12px] font-semibold uppercase tracking-[0.06em] underline underline-offset-4 decoration-1 hover:opacity-75 transition-opacity opacity-0 will-change-transform"
         >
-          GET IN TOUCH
+          KONTAK
         </a>
         <button
           type="button"
@@ -64,7 +64,7 @@ export function LandingHeader(props: LandingHeaderProps) {
           data-header-reveal
           class="text-white text-[11px] sm:text-[12px] font-semibold uppercase tracking-[0.06em] underline underline-offset-4 decoration-1 hover:opacity-75 transition-opacity cursor-pointer opacity-0 will-change-transform"
         >
-          DONATE HERE
+          DONASI DI SINI
         </button>
       </nav>
     </header>

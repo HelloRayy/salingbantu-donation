@@ -1,8 +1,8 @@
-import { For, createSignal, onCleanup, onMount } from 'solid-js'
+import { For, Show, createSignal, onCleanup, onMount } from 'solid-js'
 import gsap from 'gsap'
 
 const WATERFALL_SOURCES = [
-  '/assets/powa/hero.jpeg',
+  '/assets/kalimantan/hero-2.avif',
   '/assets/powa/preloader-1.webp',
   '/assets/powa/preloader-2.webp',
   '/assets/powa/preloader-3.webp',
@@ -34,6 +34,13 @@ export function Preloader(props: { onComplete?: () => void }) {
   let waterfallRef: HTMLDivElement | undefined
 
   onMount(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setPercent(100)
+      setDone(true)
+      props.onComplete?.()
+      return
+    }
+
     const progress = { current: 0 }
     let waterfallTween: gsap.core.Tween | undefined
     let waterfallTl: gsap.core.Timeline | undefined
@@ -163,12 +170,11 @@ export function Preloader(props: { onComplete?: () => void }) {
   })
 
   return (
-    <div
-      ref={rootContainerRef}
-      aria-hidden={done()}
-      class="fixed inset-0 z-50 pointer-events-none"
-      style={{ display: done() ? 'none' : 'block' }}
-    >
+    <Show when={!done()}>
+      <div
+        ref={rootContainerRef}
+        class="fixed inset-0 z-50 pointer-events-none"
+      >
       {/* WaterfallImageAnimation — z-index: 1 */}
       <div
         ref={waterfallRef}
@@ -232,6 +238,7 @@ export function Preloader(props: { onComplete?: () => void }) {
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </Show>
   )
 }

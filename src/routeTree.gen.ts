@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DonateRouteImport } from './routes/donate'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as KabarSlugRouteImport } from './routes/kabar/$slug'
 import { Route as PreviewSlugRouteImport } from './routes/preview/$slug'
 
 const IndexRoute = IndexRouteImport.update({
@@ -29,6 +30,11 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/admin/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const KabarSlugRoute = KabarSlugRouteImport.update({
+  id: '/kabar/$slug',
+  path: '/kabar/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PreviewSlugRoute = PreviewSlugRouteImport.update({
   id: '/preview/$slug',
   path: '/preview/$slug',
@@ -38,12 +44,14 @@ const PreviewSlugRoute = PreviewSlugRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/donate': typeof DonateRoute
+  '/kabar/$slug': typeof KabarSlugRoute
   '/preview/$slug': typeof PreviewSlugRoute
   '/admin/': typeof AdminIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/donate': typeof DonateRoute
+  '/kabar/$slug': typeof KabarSlugRoute
   '/preview/$slug': typeof PreviewSlugRoute
   '/admin': typeof AdminIndexRoute
 }
@@ -51,20 +59,23 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/donate': typeof DonateRoute
+  '/kabar/$slug': typeof KabarSlugRoute
   '/preview/$slug': typeof PreviewSlugRoute
   '/admin/': typeof AdminIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/donate' | '/preview/$slug' | '/admin/'
+  fullPaths: '/' | '/donate' | '/kabar/$slug' | '/preview/$slug' | '/admin/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/donate' | '/preview/$slug' | '/admin'
-  id: '__root__' | '/' | '/donate' | '/preview/$slug' | '/admin/'
+  to: '/' | '/donate' | '/kabar/$slug' | '/preview/$slug' | '/admin'
+  id:
+    '__root__' | '/' | '/donate' | '/kabar/$slug' | '/preview/$slug' | '/admin/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DonateRoute: typeof DonateRoute
+  KabarSlugRoute: typeof KabarSlugRoute
   PreviewSlugRoute: typeof PreviewSlugRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
@@ -92,6 +103,13 @@ declare module '@tanstack/solid-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/kabar/$slug': {
+      id: '/kabar/$slug'
+      path: '/kabar/$slug'
+      fullPath: '/kabar/$slug'
+      preLoaderRoute: typeof KabarSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/preview/$slug': {
       id: '/preview/$slug'
       path: '/preview/$slug'
@@ -105,6 +123,7 @@ declare module '@tanstack/solid-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DonateRoute: DonateRoute,
+  KabarSlugRoute: KabarSlugRoute,
   PreviewSlugRoute: PreviewSlugRoute,
   AdminIndexRoute: AdminIndexRoute,
 }

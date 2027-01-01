@@ -122,12 +122,36 @@ export function IndonesiaImpactMap(_props: IndonesiaImpactMapProps) {
     let globe: Globe | undefined
     let rafId = 0
     let lastTime = performance.now()
+    let scaledOffsetX = GLOBE_CONFIG.offset[0]
+    let isInView = false
+    let hasMountedGlobe = false
+    let lastGeometryKey = ''
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    // Cached layout metrics (never read offsetWidth/offsetLeft inside 60fps rAF)
+    let cachedRadius = 0
+    let cachedCx = 0
+    let cachedCy = 0
+    let cachedStageWidth = 0
+
+    const measureLayout = () => {
+      if (!globeBoxRef || !stageRef) return
+      const boxWidth = globeBoxRef.offsetWidth
+      cachedRadius = boxWidth / 2
+      cachedCx = globeBoxRef.offsetLeft + cachedRadius + scaledOffsetX / 2
+      cachedCy = globeBoxRef.offsetTop + cachedRadius + GLOBE_CONFIG.offset[1] / 2
+      cachedStageWidth = stageRef.clientWidth
+      lastGeometryKey = ''
+    }
 
     const mountGlobe = () => {
       if (!canvasRef || !globeBoxRef) return
+      hasMountedGlobe = true
       const size = Math.max(320, Math.round(globeBoxRef.clientWidth))
       const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      const isCompact = window.innerWidth < 768
+      scaledOffsetX = Math.round((size / 1160) * GLOBE_CONFIG.offset[0])
+      measureLayout()
 
       globe?.destroy()
       globe = createGlobe(canvasRef, {
@@ -138,22 +162,33 @@ export function IndonesiaImpactMap(_props: IndonesiaImpactMapProps) {
         theta: GLOBE_CONFIG.theta,
         dark: 0,
         diffuse: 0.45,
-        mapSamples: 40000,
+        mapSamples: isCompact ? 16000 : 30000,
         mapBrightness: 1.3,
         baseColor: [1, 1, 1],
         markerColor: [4 / 255, 93 / 255, 54 / 255],
         glowColor: [0.97, 0.97, 0.96],
         scale: GLOBE_CONFIG.scale,
-        offset: GLOBE_CONFIG.offset,
+        offset: [scaledOffsetX, GLOBE_CONFIG.offset[1]],
         opacity: 0.98,
         markers: [],
         arcs: [],
       })
     }
 
-    mountGlobe()
+    const clampPillShift = (el: HTMLDivElement | undefined, x: number) => {
+      if (!el || cachedStageWidth <= 0) return
+      const pill = el.querySelector<HTMLElement>('[data-pill-badge]')
+      if (!pill) return
+      const halfW = pill.offsetWidth / 2
+      const pad = 12
+      const minX = halfW + pad
+      const maxX = Math.max(minX, cachedStageWidth - halfW - pad)
+      const shift = Math.max(minX - x, Math.min(maxX - x, 0))
+      pill.style.marginLeft = `${shift.toFixed(1)}px`
+    }
 
     const renderOverlay = (now: number) => {
+      rafId = 0
       const delta = Math.min(0.05, (now - lastTime) / 1000)
       lastTime = now
 
@@ -168,52 +203,64 @@ export function IndonesiaImpactMap(_props: IndonesiaImpactMapProps) {
       }
 
       const route = ROUTES[routeIdx()]
-      const box = globeBoxRef
-      const stage = stageRef
-      if (box && stage && trackPathRef && linePathRef && coinPathRef && gradRef) {
-        const boxWidth = box.offsetWidth
-        const radius = boxWidth / 2
-        // Center of the COBE sphere in stage coordinates (offset[0]/2 matches COBE shader)
-        const cx = box.offsetLeft + radius + GLOBE_CONFIG.offset[0] / 2
-        const cy = box.offsetTop + radius + GLOBE_CONFIG.offset[1] / 2
+      if (cachedRadius > 0 && trackPathRef && linePathRef && coinPathRef && gradRef) {
+        const geometryKey = `${route.id}:${cachedRadius}:${cachedCx}:${cachedCy}:${cachedStageWidth}`
+        if (geometryKey !== lastGeometryKey) {
+          lastGeometryKey = geometryKey
+          const radius = cachedRadius
+          const cx = cachedCx
+          const cy = cachedCy
 
-        const screen = (pt: readonly [number, number, number]) =>
-          [cx + pt[0] * radius, cy - pt[1] * radius] as const
+          const screen = (pt: readonly [number, number, number]) =>
+            [cx + pt[0] * radius, cy - pt[1] * radius] as const
 
-        const a = locate(route.from)
-        const b = locate(route.to)
-        const near = project(a, GLOBE_CONFIG.phi, GLOBE_CONFIG.theta)
-        const far = project(b, GLOBE_CONFIG.phi, GLOBE_CONFIG.theta)
+          const a = locate(route.from)
+          const b = locate(route.to)
+          const near = project(a, GLOBE_CONFIG.phi, GLOBE_CONFIG.theta)
+          const far = project(b, GLOBE_CONFIG.phi, GLOBE_CONFIG.theta)
 
-        const [headX, headY] = screen(near)
-        const [tailX, tailY] = screen(far)
+          const [headX, headY] = screen(near)
+          const [tailX, tailY] = screen(far)
 
-        // Graceful high-arch quadratic curve in screen space (guarantees smooth bow even on short/vertical routes like Bali -> Kalimantan)
-        const dx = tailX - headX
-        const dy = tailY - headY
-        const dist = Math.max(1, Math.hypot(dx, dy))
-        let nx = -dy / dist
-        let ny = dx / dist
-        // Prefer bowing upward (negative Y); for near-vertical routes, bow gently left/northwest
-        if (Math.abs(ny) < 0.25) {
-          if (nx > 0) {
+          const dx = tailX - headX
+          const dy = tailY - headY
+          const dist = Math.max(1, Math.hypot(dx, dy))
+          let nx = -dy / dist
+          let ny = dx / dist
+          if (Math.abs(ny) < 0.25) {
+            if (nx > 0) {
+              nx = -nx
+              ny = -ny
+            }
+          } else if (ny > 0) {
             nx = -nx
             ny = -ny
           }
-        } else if (ny > 0) {
-          nx = -nx
-          ny = -ny
+          const archHeight = Math.max(48, Math.min(130, dist * 0.36))
+          const ctrlX = (headX + tailX) / 2 + nx * archHeight
+          const ctrlY = (headY + tailY) / 2 + ny * archHeight
+
+          const pathD = `M${headX.toFixed(1)} ${headY.toFixed(1)} Q${ctrlX.toFixed(1)} ${ctrlY.toFixed(1)} ${tailX.toFixed(1)} ${tailY.toFixed(1)}`
+          trackPathRef.setAttribute('d', pathD)
+          linePathRef.setAttribute('d', pathD)
+          coinPathRef.setAttribute('d', pathD)
+
+          gradRef.setAttribute('x1', `${headX}`)
+          gradRef.setAttribute('y1', `${headY}`)
+          gradRef.setAttribute('x2', `${tailX}`)
+          gradRef.setAttribute('y2', `${tailY}`)
+
+          if (fromTagRef) {
+            fromTagRef.style.translate = `${headX.toFixed(1)}px ${headY.toFixed(1)}px`
+            clampPillShift(fromTagRef, headX)
+          }
+          if (toTagRef) {
+            toTagRef.style.translate = `${tailX.toFixed(1)}px ${tailY.toFixed(1)}px`
+            clampPillShift(toTagRef, tailX)
+          }
         }
-        const archHeight = Math.max(48, Math.min(130, dist * 0.36))
-        const ctrlX = (headX + tailX) / 2 + nx * archHeight
-        const ctrlY = (headY + tailY) / 2 + ny * archHeight
 
-        const pathD = `M${headX.toFixed(1)} ${headY.toFixed(1)} Q${ctrlX.toFixed(1)} ${ctrlY.toFixed(1)} ${tailX.toFixed(1)} ${tailY.toFixed(1)}`
-        trackPathRef.setAttribute('d', pathD)
-        linePathRef.setAttribute('d', pathD)
-        coinPathRef.setAttribute('d', pathD)
-
-        // Smoothstep draw progress (0.35s -> 1.45s)
+        // Smoothstep draw progress (0.35s -> 1.45s) — pure compositor/stroke updates only
         const go = Math.min(Math.max((routeElapsed - 0.35) / 1.1, 0), 1)
         const drawn = go * go * (3 - 2 * go)
         const beat = reducedMotion ? 0 : ((routeElapsed - 1.55) / 1.8) % 1
@@ -223,42 +270,67 @@ export function IndonesiaImpactMap(_props: IndonesiaImpactMapProps) {
         coinPathRef.style.strokeDashoffset = `${0.1 - beat * 1.18}`
         coinPathRef.style.opacity = beat > 0 && drawn === 1 ? '1' : '0'
 
-        gradRef.setAttribute('x1', `${headX}`)
-        gradRef.setAttribute('y1', `${headY}`)
-        gradRef.setAttribute('x2', `${tailX}`)
-        gradRef.setAttribute('y2', `${tailY}`)
-
         if (fromTagRef) {
           const showFrom = routeElapsed > 0.15
-          fromTagRef.style.translate = `${headX.toFixed(1)}px ${headY.toFixed(1)}px`
           fromTagRef.style.opacity = showFrom ? '1' : '0'
           fromTagRef.dataset.shown = `${showFrom}`
         }
         if (toTagRef) {
           const showTo = drawn > 0.94
-          toTagRef.style.translate = `${tailX.toFixed(1)}px ${tailY.toFixed(1)}px`
           toTagRef.style.opacity = showTo ? '1' : '0'
           toTagRef.dataset.shown = `${showTo}`
         }
       }
 
-      if (!reducedMotion) {
+      if (!reducedMotion && isInView) {
         rafId = window.requestAnimationFrame(renderOverlay)
       }
     }
 
-    rafId = window.requestAnimationFrame(renderOverlay)
+    const startLoop = () => {
+      if (!rafId && isInView) {
+        lastTime = performance.now()
+        rafId = window.requestAnimationFrame(renderOverlay)
+      }
+    }
+
+    const stopLoop = () => {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId)
+        rafId = 0
+      }
+    }
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0]
+        if (!entry) return
+        isInView = entry.isIntersecting
+        if (isInView) {
+          if (!hasMountedGlobe) mountGlobe()
+          else measureLayout()
+          startLoop()
+        } else {
+          stopLoop()
+        }
+      },
+      { rootMargin: '240px 0px' },
+    )
+    io.observe(stageRef)
 
     let resizeTimer: number | undefined
     const ro = new ResizeObserver(() => {
+      measureLayout()
+      if (!hasMountedGlobe) return
       window.clearTimeout(resizeTimer)
       resizeTimer = window.setTimeout(mountGlobe, 120)
     })
     ro.observe(globeBoxRef)
 
     onCleanup(() => {
-      window.cancelAnimationFrame(rafId)
+      stopLoop()
       window.clearTimeout(resizeTimer)
+      io.disconnect()
       ro.disconnect()
       globe?.destroy()
     })
@@ -269,7 +341,7 @@ export function IndonesiaImpactMap(_props: IndonesiaImpactMapProps) {
       {/* Spacious Half-Earth Viewport */}
       <div
         ref={stageRef}
-        class="relative mx-auto w-full max-w-[1440px] h-[480px] sm:h-[640px] lg:h-[780px] overflow-hidden flex items-start justify-center"
+        class="relative mx-auto w-full max-w-[1440px] h-[340px] sm:h-[640px] lg:h-[780px] overflow-hidden flex items-start justify-center"
       >
         <div
           ref={globeBoxRef}
@@ -326,7 +398,10 @@ export function IndonesiaImpactMap(_props: IndonesiaImpactMapProps) {
           class="pointer-events-none absolute top-0 left-0 z-20"
         >
           <span class="absolute -top-[7px] -left-[7px] w-3.5 h-3.5 rounded-full bg-[#045d36] border-[3px] border-white shadow-[0_2px_8px_rgba(17,17,17,0.22)]" />
-          <span class="absolute left-0 top-4 -translate-x-1/2 inline-flex items-center gap-1.5 rounded-full bg-white border border-black/[0.10] px-4 py-2 text-[13.5px] leading-none font-semibold tracking-[-0.015em] whitespace-nowrap text-[#111111] tabular-nums shadow-[0_6px_18px_-4px_rgba(17,17,17,0.14)]">
+          <span
+            data-pill-badge
+            class="absolute left-0 top-4 -translate-x-1/2 inline-flex items-center gap-1 sm:gap-1.5 rounded-full bg-white border border-black/[0.10] px-2.5 py-1.5 sm:px-4 sm:py-2 text-[11.5px] sm:text-[13.5px] leading-none font-semibold tracking-[-0.015em] whitespace-nowrap text-[#111111] tabular-nums shadow-[0_6px_18px_-4px_rgba(17,17,17,0.14)]"
+          >
             <span class="font-medium text-[#5c605e]">{currentRoute().fromLabel}</span>
             <span class="text-[#111111]/25">·</span>
             <span>{currentRoute().amount}</span>
@@ -344,7 +419,10 @@ export function IndonesiaImpactMap(_props: IndonesiaImpactMapProps) {
           class="pointer-events-none absolute top-0 left-0 z-20"
         >
           <span class="absolute -top-[7px] -left-[7px] w-3.5 h-3.5 rounded-full bg-[#f97316] border-[3px] border-white shadow-[0_2px_8px_rgba(17,17,17,0.22)]" />
-          <span class="absolute left-0 bottom-4 -translate-x-1/2 inline-flex items-center gap-1.5 rounded-full bg-white border border-black/[0.10] px-4 py-2 text-[13.5px] leading-none font-semibold tracking-[-0.015em] whitespace-nowrap text-[#111111] tabular-nums shadow-[0_6px_18px_-4px_rgba(17,17,17,0.14)]">
+          <span
+            data-pill-badge
+            class="absolute left-0 bottom-4 -translate-x-1/2 inline-flex items-center gap-1 sm:gap-1.5 rounded-full bg-white border border-black/[0.10] px-2.5 py-1.5 sm:px-4 sm:py-2 text-[11.5px] sm:text-[13.5px] leading-none font-semibold tracking-[-0.015em] whitespace-nowrap text-[#111111] tabular-nums shadow-[0_6px_18px_-4px_rgba(17,17,17,0.14)]"
+          >
             <span class="font-medium text-[#5c605e]">Kalimantan</span>
             <span class="text-[#111111]/25">·</span>
             <span class="text-[#045d36]">+{currentRoute().amount}</span>

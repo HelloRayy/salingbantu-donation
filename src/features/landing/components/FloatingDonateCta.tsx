@@ -1,4 +1,4 @@
-import { createEffect } from 'solid-js'
+import { createEffect, createSignal, onCleanup, onMount } from 'solid-js'
 import gsap from 'gsap'
 
 export interface FloatingDonateCtaProps {
@@ -9,6 +9,7 @@ export interface FloatingDonateCtaProps {
 export function FloatingDonateCta(props: FloatingDonateCtaProps) {
   let ctaRef: HTMLButtonElement | undefined
   let hasAnimated = false
+  const [hidden, setHidden] = createSignal(false)
 
   createEffect(() => {
     if (!props.ready || hasAnimated || !ctaRef) return
@@ -21,11 +22,38 @@ export function FloatingDonateCta(props: FloatingDonateCtaProps) {
     )
   })
 
+  onMount(() => {
+    if (typeof window === 'undefined') return
+    const doaSection = document.getElementById('doa-donatur')
+    if (!doaSection) return
+
+    const updateVisibility = () => {
+      const rect = doaSection.getBoundingClientRect()
+      // Hide FAB once user enters #doa-donatur or scrolls past it into the footer
+      setHidden(rect.top <= window.innerHeight * 0.65)
+    }
+
+    window.addEventListener('scroll', updateVisibility, { passive: true })
+    window.addEventListener('resize', updateVisibility)
+    updateVisibility()
+
+    onCleanup(() => {
+      window.removeEventListener('scroll', updateVisibility)
+      window.removeEventListener('resize', updateVisibility)
+    })
+  })
+
   return (
-    <div class="fixed bottom-[38px] left-0 right-0 z-40 flex justify-center pointer-events-none">
+    <div
+      class={`fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] sm:bottom-[38px] left-0 right-0 z-40 flex justify-center pointer-events-none transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${
+        hidden() ? 'opacity-0 translate-y-3' : 'opacity-100 translate-y-0'
+      }`}
+    >
       <button
         ref={ctaRef}
         type="button"
+        tabIndex={hidden() ? -1 : 0}
+        aria-hidden={hidden()}
         data-cursor-invert
         onClick={() => {
           if (ctaRef) {
@@ -37,9 +65,11 @@ export function FloatingDonateCta(props: FloatingDonateCtaProps) {
           }
           props.onClick?.()
         }}
-        class="pointer-events-auto inline-flex items-center justify-center w-[216px] h-[46px] rounded-[56.25px] bg-[#a133ff] hover:bg-[#b35efd] hover:scale-[1.04] active:scale-[0.97] text-white text-[13.1333px] font-semibold uppercase leading-[1.1] tracking-[0.08em] transition-[background-color,transform] duration-200 cursor-pointer opacity-0 whitespace-nowrap"
+        class={`inline-flex items-center justify-center w-[216px] h-[46px] rounded-[56.25px] bg-[#ccf85e] hover:bg-[#d9fc7e] hover:scale-[1.04] active:scale-[0.97] text-[#111111] text-[13.1333px] font-bold uppercase leading-[1.1] tracking-[0.08em] transition-[background-color,transform] duration-200 cursor-pointer opacity-0 whitespace-nowrap ${
+          hidden() ? 'pointer-events-none' : 'pointer-events-auto'
+        }`}
       >
-        DONATE AND CREATE
+        DONASI SEKARANG
       </button>
     </div>
   )

@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/solid-router'
-import { CustomCursor, DonateCreatePage } from '~/features/landing'
+import { DonateCreatePage } from '~/features/landing'
 
 export const Route = createFileRoute('/donate')({
   component: DonateRoute,
@@ -8,7 +8,6 @@ export const Route = createFileRoute('/donate')({
 function DonateRoute() {
   return (
     <>
-      <CustomCursor />
       <DonateCreatePage />
     </>
   )

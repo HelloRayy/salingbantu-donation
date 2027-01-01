@@ -2,7 +2,6 @@ import { createFileRoute, useNavigate } from '@tanstack/solid-router'
 import { createSignal } from 'solid-js'
 import {
   BeatficCampaignShowcase,
-  CustomCursor,
   FloatingDonateCta,
   HeroSection,
   IntroSnapGallery,
@@ -10,6 +9,8 @@ import {
   MonumentalFooter,
   Preloader,
   BmacClonedSections,
+  KabarLapanganCards,
+  DonorWallSection,
   useSmoothScroll,
 } from '~/features/landing'
 
@@ -28,7 +29,6 @@ function LandingPage() {
 
   return (
     <div class="min-h-screen bg-[var(--sb-bg)] text-[var(--sb-ink)]">
-      <CustomCursor />
       <Preloader onComplete={() => setPreloaderDone(true)} />
       <LandingHeader ready={preloaderDone()} onDonateClick={goToDonate} />
       <FloatingDonateCta ready={preloaderDone()} onClick={goToDonate} />
@@ -37,6 +37,8 @@ function LandingPage() {
       <IntroSnapGallery />
       <BeatficCampaignShowcase onDonateClick={goToDonate} />
       <BmacClonedSections />
+      <KabarLapanganCards />
+      <DonorWallSection onDonateClick={goToDonate} />
       <MonumentalFooter onDonateClick={goToDonate} />
     </div>
   )
