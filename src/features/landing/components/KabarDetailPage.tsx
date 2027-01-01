@@ -2,12 +2,39 @@ import { createEffect, createSignal, For, onCleanup, onMount, Show } from 'solid
 import { Link } from '@tanstack/solid-router'
 import { getKabarBySlug, getRelatedKabar, type KabarComment } from '../data/kabarReports'
 import { useSmoothScroll } from '../hooks/useSmoothScroll'
+import { CommentMoreOptionsMenu } from './CommentMoreOptionsMenu'
+import {
+  DeleteCommentDialog,
+  ReportCommentDialog,
+  ShareCommentDialog,
+} from './CommentActionDialogs'
+import { ToastNotif } from './ToastNotif'
 
 export interface KabarDetailPageProps {
   slug: string
 }
 
 const commentsStorageKey = (slug: string) => `salingbantu:comments:${slug}`
+const MAX_COMMENT_LENGTH = 300
+const MAX_NAME_LENGTH = 24
+
+function RichText(props: { text: string }) {
+  const parts = () => props.text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g)
+
+  return (
+    <For each={parts()}>
+      {(part) => {
+        if (part.startsWith('**') && part.endsWith('**')) {
+          return <strong class="font-semibold text-[#111111]">{part.slice(2, -2)}</strong>
+        }
+        if (part.startsWith('*') && part.endsWith('*')) {
+          return <em class="italic text-[#1f1f1f]">{part.slice(1, -1)}</em>
+        }
+        return <>{part}</>
+      }}
+    </For>
+  )
+}
 
 export function KabarDetailPage(props: KabarDetailPageProps) {
   useSmoothScroll()
@@ -20,16 +47,24 @@ export function KabarDetailPage(props: KabarDetailPageProps) {
 
   // Progressive 2-step inline composer matching Bleed Artboard 05
   const [composerFocused, setComposerFocused] = createSignal(false)
+  const [activeField, setActiveField] = createSignal<'draft' | 'name' | null>(null)
   const [showNameStep, setShowNameStep] = createSignal(false)
   const [draft, setDraft] = createSignal('')
   const [authorName, setAuthorName] = createSignal('')
   const [nameError, setNameError] = createSignal('')
   const [addedComments, setAddedComments] = createSignal<KabarComment[]>([])
   const [likedComments, setLikedComments] = createSignal<Record<string, boolean>>({})
+  const [activeDialog, setActiveDialog] = createSignal<{
+    type: 'share' | 'report' | 'delete'
+    author: string
+    addedIndex?: number
+  } | null>(null)
+  const [actionNotice, setActionNotice] = createSignal('')
 
   let textareaRef: HTMLTextAreaElement | undefined
   let nameInputRef: HTMLInputElement | undefined
   let revealTimer: number | undefined
+  let noticeTimer: number | undefined
 
   onMount(() => {
     if (typeof window === 'undefined') return
@@ -37,7 +72,10 @@ export function KabarDetailPage(props: KabarDetailPageProps) {
   })
 
   onCleanup(() => {
-    if (typeof window !== 'undefined') window.clearTimeout(revealTimer)
+    if (typeof window !== 'undefined') {
+      window.clearTimeout(revealTimer)
+      window.clearTimeout(noticeTimer)
+    }
   })
 
   createEffect(() => {
@@ -66,11 +104,38 @@ export function KabarDetailPage(props: KabarDetailPageProps) {
   }
 
   const allComments = () => {
-    const merged = [...addedComments(), ...report().comments]
+    const owned = addedComments().map((comment, addedIndex) => ({
+      comment,
+      isOwn: true,
+      addedIndex,
+    }))
+    const seeded = report().comments.map((comment) => ({
+      comment,
+      isOwn: false,
+      addedIndex: undefined as number | undefined,
+    }))
+    const merged = [...owned, ...seeded]
     if (sortOrder() === 'top') {
-      return [...merged].sort((a, b) => b.likes - a.likes)
+      return [...merged].sort((a, b) => b.comment.likes - a.comment.likes)
     }
     return merged
+  }
+
+  const showNotice = (msg: string) => {
+    setActionNotice(msg)
+    if (typeof window !== 'undefined') {
+      window.clearTimeout(noticeTimer)
+      noticeTimer = window.setTimeout(() => setActionNotice(''), 2800)
+    }
+  }
+
+  const handleDeleteOwnComment = (addedIndex: number) => {
+    const nextList = addedComments().filter((_, idx) => idx !== addedIndex)
+    setAddedComments(nextList)
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(commentsStorageKey(props.slug), JSON.stringify(nextList))
+    }
+    showNotice('Komentar dihapus')
   }
 
   const totalCommentsCount = () => report().commentsCount + addedComments().length
@@ -84,9 +149,10 @@ export function KabarDetailPage(props: KabarDetailPageProps) {
   }
 
   const handleDraftInput = (val: string) => {
-    setDraft(val)
+    const next = val.slice(0, MAX_COMMENT_LENGTH)
+    setDraft(next)
     if (typeof window !== 'undefined') window.clearTimeout(revealTimer)
-    if (val.trim().length > 3) {
+    if (next.trim().length > 3) {
       setShowNameStep(true)
     } else {
       setShowNameStep(false)
@@ -100,6 +166,9 @@ export function KabarDetailPage(props: KabarDetailPageProps) {
     setNameError('')
     setShowNameStep(false)
     setComposerFocused(false)
+    setActiveField(null)
+    if (textareaRef) textareaRef.style.height = 'auto'
+    showNotice('Komentar berhasil dikirim')
   }
 
   const handleSubmit = () => {
@@ -109,8 +178,8 @@ export function KabarDetailPage(props: KabarDetailPageProps) {
       return
     }
 
-    const trimmedName = authorName().trim()
-    if (!trimmedName) {
+    const cleanName = authorName().trim().replace(/^@+/, '')
+    if (!cleanName) {
       setShowNameStep(true)
       setNameError('Isi nama untuk melanjutkan kirim')
       requestAnimationFrame(() => nameInputRef?.focus())
@@ -118,7 +187,7 @@ export function KabarDetailPage(props: KabarDetailPageProps) {
     }
 
     const initials =
-      trimmedName
+      cleanName
         .split(/\s+/)
         .slice(0, 2)
         .map((part) => part.charAt(0).toUpperCase())
@@ -126,7 +195,7 @@ export function KabarDetailPage(props: KabarDetailPageProps) {
 
     const nextComment: KabarComment = {
       initials,
-      name: trimmedName,
+      name: `@${cleanName}`,
       date: 'Baru saja',
       message,
       likes: 0,
@@ -144,6 +213,9 @@ export function KabarDetailPage(props: KabarDetailPageProps) {
     setNameError('')
     setShowNameStep(false)
     setComposerFocused(false)
+    setActiveField(null)
+    if (textareaRef) textareaRef.style.height = 'auto'
+    showNotice('Komentar berhasil dikirim')
   }
 
   const toggleLike = (commentKey: string) => {
@@ -246,7 +318,11 @@ export function KabarDetailPage(props: KabarDetailPageProps) {
             </p>
             <div class="mt-4 flex flex-col gap-4 text-[17px] sm:text-[20px] leading-[1.65] text-[#222222]">
               <For each={report().takeaways}>
-                {(line) => <p class="m-0">{line}</p>}
+                {(line) => (
+                  <p class="m-0">
+                    <RichText text={line} />
+                  </p>
+                )}
               </For>
             </div>
           </div>
@@ -265,7 +341,11 @@ export function KabarDetailPage(props: KabarDetailPageProps) {
         <article class="max-w-[700px] mx-auto">
           <div class="flex flex-col gap-5 text-[17px] sm:text-[20px] leading-[1.7] text-[#222222]">
             <For each={report().narrative}>
-              {(paragraph) => <p class="m-0">{paragraph}</p>}
+              {(paragraph) => (
+                <p class="m-0">
+                  <RichText text={paragraph} />
+                </p>
+              )}
             </For>
           </div>
 
@@ -275,7 +355,7 @@ export function KabarDetailPage(props: KabarDetailPageProps) {
               Rincian pengadaan dan distribusi
             </h2>
             <p class="mt-4 mb-0 text-[17px] sm:text-[20px] leading-[1.65] text-[#222222]">
-              {report().procurementIntro}
+              <RichText text={report().procurementIntro} />
             </p>
 
             <div class="mt-5 rounded-[16px] bg-[#f6f4f2] p-5 sm:p-6 flex flex-col gap-4">
@@ -309,92 +389,129 @@ export function KabarDetailPage(props: KabarDetailPageProps) {
               </button>
             </div>
 
-            {/* Composer: Buttons Inside Textarea + Delayed Step 2 Nama Field Below */}
-            <div class="mt-6 flex flex-col gap-4">
-              <div class="flex items-start gap-3.5">
-                <div
-                  aria-hidden="true"
-                  class="w-11 h-11 rounded-full bg-[#f6f4f2] text-[#045d36] text-[15px] font-bold grid place-items-center shrink-0 transition-colors duration-150"
-                >
-                  {avatarLetter()}
-                </div>
-
-                <div
-                  class={`flex-1 rounded-[14px] bg-white border p-4 transition-[border-color] duration-150 ${
-                    isExpanded() ? 'border-[#045d36]' : 'border-[#d8d6d2]'
-                  }`}
-                >
-                  <textarea
-                    ref={textareaRef}
-                    rows={isExpanded() ? 3 : 2}
-                    value={draft()}
-                    onFocus={() => setComposerFocused(true)}
-                    onInput={(e) => handleDraftInput(e.currentTarget.value)}
-                    placeholder="Tulis komentar atau dukungan untuk tim lapangan..."
-                    class="w-full resize-none border-0 bg-transparent p-0 text-[16px] sm:text-[19px] leading-[1.55] text-[#111111] placeholder:text-[#595c5b] focus:outline-none"
-                  />
-
-                  <Show when={isExpanded()}>
-                    <div class="mt-3.5 flex items-center justify-end gap-2.5">
-                      <button
-                        type="button"
-                        onClick={handleCancel}
-                        class="min-h-[44px] rounded-[10px] bg-[#f6f4f2] px-4 py-2 text-[14.5px] font-semibold text-[#111111] border-0 cursor-pointer hover:bg-[#eceae6] transition-colors focus-visible:outline-2 focus-visible:outline-[#045d36]"
-                      >
-                        Batal
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleSubmit}
-                        class="min-h-[44px] rounded-[10px] bg-[#045d36] px-5 py-2 text-[14.5px] font-semibold text-white border-0 cursor-pointer hover:bg-[#034025] active:scale-[0.97] transition-[background-color,transform] duration-150 focus-visible:outline-2 focus-visible:outline-[#045d36] focus-visible:outline-offset-2"
-                      >
-                        Kirim
-                      </button>
-                    </div>
-                  </Show>
-                </div>
+            {/* Composer Opsi A: Avatar Kiri + Unified Card Kanan */}
+            <div class="mt-6 flex items-start gap-3 sm:gap-3.5">
+              <div
+                aria-hidden="true"
+                class="w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-[#f6f4f2] text-[#045d36] text-[14px] sm:text-[15px] font-bold grid place-items-center shrink-0"
+              >
+                {avatarLetter()}
               </div>
 
-              {/* Step 2: Nama Field (Reveals smoothly after typing pause) */}
-              <Show when={showNameStep()}>
-                <div class="pl-0 sm:pl-[58px] flex flex-col gap-2 animate-[fadeIn_200ms_cubic-bezier(0.23,1,0.32,1)] motion-reduce:animate-none">
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <label for="kabar-author-name" class="text-[14px] font-semibold text-[#111111]">
-                      Nama
-                    </label>
-                    <span
-                      class={`text-[13.5px] ${
-                        nameError() ? 'font-medium text-red-700' : 'text-[#525554]'
-                      }`}
-                    >
-                      {nameError() || 'Isi nama untuk melanjutkan kirim'}
-                    </span>
-                  </div>
+              <div
+                onClick={(e) => {
+                  if (e.target === e.currentTarget) textareaRef?.focus()
+                }}
+                class={`flex-1 min-w-0 min-h-[148px] sm:min-h-[126px] flex flex-col justify-between rounded-[16px] bg-white border p-4 sm:p-5 transition-colors duration-150 ${
+                  isExpanded() ? 'border-[#045d36]' : 'border-[#d8d6d2] cursor-text'
+                }`}
+              >
+                <textarea
+                  ref={textareaRef}
+                  rows={1}
+                  maxLength={MAX_COMMENT_LENGTH}
+                  value={draft()}
+                  onFocus={() => {
+                    setComposerFocused(true)
+                    setActiveField('draft')
+                  }}
+                  onInput={(e) => {
+                    handleDraftInput(e.currentTarget.value)
+                    e.currentTarget.style.height = 'auto'
+                    e.currentTarget.style.height = `${e.currentTarget.scrollHeight}px`
+                  }}
+                  placeholder="Tulis komentar atau dukungan..."
+                  class={`w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-[16px] sm:text-[18px] leading-[1.5] text-[#111111] placeholder:text-[#595c5b] focus:outline-none ${
+                    isExpanded() || showNameStep() ? '' : 'flex-1'
+                  }`}
+                />
 
-                  <input
-                    id="kabar-author-name"
-                    ref={nameInputRef}
-                    type="text"
-                    value={authorName()}
-                    onInput={(e) => {
-                      setAuthorName(e.currentTarget.value)
-                      if (nameError()) setNameError('')
-                    }}
-                    placeholder="Masukkan nama kamu..."
-                    class={`w-full sm:w-[260px] h-11 rounded-[10px] border px-3.5 text-[15px] text-[#111111] placeholder:text-[#595c5b] focus:outline-none transition-colors ${
-                      nameError()
-                        ? 'border-red-600 bg-red-50/40 focus:border-red-700'
-                        : 'border-[#d8d6d2] bg-white focus:border-[#045d36]'
-                    }`}
-                  />
-                </div>
-              </Show>
+                <Show when={isExpanded() || showNameStep()}>
+                  <div class="mt-2 pt-2.5 border-t border-[#eaeaea] flex flex-col gap-1.5 animate-[fadeIn_180ms_cubic-bezier(0.23,1,0.32,1)] motion-reduce:animate-none">
+                    <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3">
+                      <div class="flex-1 min-w-[140px] flex items-center gap-[1px] py-1">
+                        <Show when={authorName().length > 0}>
+                          <span
+                            aria-hidden="true"
+                            class="text-[15px] font-bold text-[#111111] select-none shrink-0"
+                          >
+                            @
+                          </span>
+                        </Show>
+                        <input
+                          id="kabar-author-name"
+                          ref={nameInputRef}
+                          type="text"
+                          maxLength={MAX_NAME_LENGTH}
+                          aria-label="Nama kamu"
+                          value={authorName()}
+                          onFocus={() => setActiveField('name')}
+                          onInput={(e) => {
+                            setAuthorName(e.currentTarget.value.replace(/^@+/, '').slice(0, MAX_NAME_LENGTH))
+                            if (nameError()) setNameError('')
+                          }}
+                          placeholder="Nama kamu..."
+                          class="w-full min-w-0 border-0 bg-transparent p-0 text-[15px] font-bold text-[#111111] placeholder:font-normal placeholder:text-[#717171] focus:outline-none"
+                        />
+                        <Show when={activeField() === 'name' && authorName().length > 0}>
+                          <span
+                            class={`text-[12px] font-medium tabular-nums shrink-0 ml-1.5 ${
+                              authorName().length >= MAX_NAME_LENGTH
+                                ? 'text-red-600'
+                                : 'text-[#717171]'
+                            }`}
+                          >
+                            {authorName().length}/{MAX_NAME_LENGTH}
+                          </span>
+                        </Show>
+                      </div>
+
+                      <div class="flex items-center gap-2 shrink-0 ml-auto">
+                        <Show when={activeField() !== 'name'}>
+                          <span
+                            class={`text-[12.5px] font-medium tabular-nums mr-1 ${
+                              draft().length >= MAX_COMMENT_LENGTH
+                                ? 'text-red-600'
+                                : draft().length >= MAX_COMMENT_LENGTH * 0.9
+                                  ? 'text-amber-700'
+                                  : 'text-[#717171]'
+                            }`}
+                          >
+                            {draft().length}/{MAX_COMMENT_LENGTH}
+                          </span>
+                        </Show>
+                        <button
+                          type="button"
+                          onClick={handleCancel}
+                          class="min-h-[40px] rounded-[10px] bg-[#f6f4f2] px-4 py-2 text-[14.5px] font-semibold text-[#111111] border-0 cursor-pointer hover:bg-[#eceae6] active:scale-[0.97] transition-[background-color,transform] duration-150 focus-visible:outline-2 focus-visible:outline-[#045d36]"
+                        >
+                          Batal
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleSubmit}
+                          class="min-h-[40px] rounded-[10px] bg-[#045d36] px-5 py-2 text-[14.5px] font-semibold text-white border-0 cursor-pointer hover:bg-[#034025] active:scale-[0.97] transition-[background-color,transform] duration-150 focus-visible:outline-2 focus-visible:outline-[#045d36] focus-visible:outline-offset-2"
+                        >
+                          Kirim
+                        </button>
+                      </div>
+                    </div>
+
+                    <Show when={nameError()}>
+                      <span class="text-[13px] font-medium text-red-600">
+                        {nameError()}
+                      </span>
+                    </Show>
+                  </div>
+                </Show>
+              </div>
             </div>
 
             {/* Flat Comments List */}
             <div class="mt-6 divide-y divide-[#eaeaea] border-t border-[#eaeaea]">
               <For each={allComments()}>
-                {(comment, idx) => {
+                {(entry, idx) => {
+                  const comment = entry.comment
                   const key = `${props.slug}:${comment.name}:${idx()}`
                   const isLiked = () => Boolean(likedComments()[key])
                   const likeCount = () => comment.likes + (isLiked() ? 1 : 0)
@@ -407,20 +524,38 @@ export function KabarDetailPage(props: KabarDetailPageProps) {
                             {comment.initials}
                           </div>
                           <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 min-w-0">
-                            <span class="text-[16px] sm:text-[19px] font-semibold text-[#111111] truncate">
-                              {comment.name}
+                            <span class="text-[16px] sm:text-[19px] font-bold text-[#111111] truncate">
+                              {comment.name.startsWith('@') ? comment.name : `@${comment.name}`}
                             </span>
                             <span class="text-[14px] text-[#525554] shrink-0">
                               {comment.date}
                             </span>
                           </div>
                         </div>
-                        <span aria-hidden="true" class="text-[13px] font-semibold text-[#525554] tracking-widest">
-                          •••
-                        </span>
+
+                        <CommentMoreOptionsMenu
+                          commentAuthor={comment.name}
+                          isOwnComment={entry.isOwn}
+                          onShare={() =>
+                            setActiveDialog({ type: 'share', author: comment.name })
+                          }
+                          onReport={() =>
+                            setActiveDialog({ type: 'report', author: comment.name })
+                          }
+                          onDelete={
+                            entry.isOwn && entry.addedIndex !== undefined
+                              ? () =>
+                                  setActiveDialog({
+                                    type: 'delete',
+                                    author: comment.name,
+                                    addedIndex: entry.addedIndex,
+                                  })
+                              : undefined
+                          }
+                        />
                       </div>
 
-                      <p class="m-0 pl-[58px] text-[17px] sm:text-[20px] leading-[1.6] text-[#1f1f1f]">
+                      <p class="m-0 pl-[58px] text-[17px] sm:text-[20px] leading-[1.6] text-[#1f1f1f] break-words">
                         {comment.message}
                       </p>
 
@@ -487,7 +622,32 @@ export function KabarDetailPage(props: KabarDetailPageProps) {
             </For>
           </div>
         </section>
+        {/* Per-Screen Reusable Action Dialogs */}
+        <ShareCommentDialog
+          open={activeDialog()?.type === 'share'}
+          onClose={() => setActiveDialog(null)}
+          onCopyLink={handleCopyLink}
+        />
+
+        <ReportCommentDialog
+          open={activeDialog()?.type === 'report'}
+          commentAuthor={activeDialog()?.author ?? ''}
+          onClose={() => setActiveDialog(null)}
+          onSubmit={() => showNotice('Laporan terkirim, terima kasih')}
+        />
+
+        <DeleteCommentDialog
+          open={activeDialog()?.type === 'delete'}
+          onClose={() => setActiveDialog(null)}
+          onConfirm={() => {
+            const idx = activeDialog()?.addedIndex
+            if (idx !== undefined) handleDeleteOwnComment(idx)
+          }}
+        />
       </div>
+
+      {/* Threads-style Dark Minimal Toast Notification */}
+      <ToastNotif message={actionNotice()} />
     </main>
   )
 }

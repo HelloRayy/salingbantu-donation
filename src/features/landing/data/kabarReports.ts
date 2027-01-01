@@ -38,18 +38,18 @@ export const KABAR_REPORTS: readonly KabarReport[] = [
     summary:
       'Disalurkan langsung melalui 3 puskesmas pembantu untuk anak-anak, lansia, dan regu pemadam.',
     takeaways: [
-      'Total realisasi dana tahap ini sebesar Rp 44.000.000 tanpa potongan biaya operasional.',
-      'Sebanyak 480 paket masker N95, 18 tabung oksigen portabel, dan 150 paket obat ISPA diterima 3 puskesmas pembantu.',
-      'Nota pengadaan dan serah terima diverifikasi langsung oleh koordinator posko Palangka Raya.',
+      'Total realisasi dana tahap ini sebesar **Rp 44.000.000** *tanpa potongan biaya operasional*.',
+      'Sebanyak **480 paket masker N95**, **18 tabung oksigen portabel**, dan **150 paket obat ISPA** diterima 3 puskesmas pembantu.',
+      'Nota pengadaan dan serah terima diverifikasi langsung oleh **koordinator posko Palangka Raya**.',
     ],
     image: '/assets/kalimantan/paket-medis.webp',
     alt: 'Distribusi masker medis N95 di Palangka Raya',
     narrative: [
-      'Seiring meningkatnya kepekatan kabut asap di sekitar Palangka Raya dalam sepekan terakhir, prioritas utama tim lapangan SalingBantu adalah melindungi pernapasan kelompok rentan—khususnya balita, lansia, dan warga yang tinggal dekat zona gambut.',
-      'Pengiriman dilakukan bertahap sejak pagi hari agar puskesmas pembantu memiliki cadangan alat pelindung napas sebelum indeks kualitas udara memuncak pada sore hingga malam hari.',
+      'Seiring meningkatnya kepekatan kabut asap di sekitar Palangka Raya dalam sepekan terakhir, prioritas utama tim lapangan SalingBantu adalah melindungi pernapasan kelompok rentan—khususnya **balita, lansia, dan warga** yang tinggal dekat zona gambut.',
+      'Pengiriman dilakukan bertahap sejak pagi hari agar puskesmas pembantu memiliki cadangan alat pelindung napas sebelum *indeks kualitas udara* memuncak pada sore hingga malam hari.',
     ],
     procurementIntro:
-      'Dana yang terkumpul dari donatur langsung dibelanjakan ke distributor alat kesehatan lokal di Palangka Raya untuk memangkas waktu tunggu pengiriman. Seluruh unit telah diserahterimakan kepada petugas posko dalam kondisi tersegel.',
+      'Dana yang terkumpul dari donatur langsung dibelanjakan ke **distributor alat kesehatan lokal** di Palangka Raya untuk memangkas waktu tunggu pengiriman. Seluruh unit telah diserahterimakan kepada petugas posko dalam kondisi *tersegel*.',
     procurementItems: [
       { label: '480 paket Masker Medis N95 (3 Puskesmas)', amount: 'Rp 18.000.000' },
       { label: '18 unit Tabung Oksigen Portabel 1m³', amount: 'Rp 19.800.000' },
@@ -84,18 +84,18 @@ export const KABAR_REPORTS: readonly KabarReport[] = [
     summary:
       'Berhasil menyekat perambatan api ke arah permukiman berkat dukungan operasional bahan bakar.',
     takeaways: [
-      'Total realisasi dana pengadaan dan operasional pompa sebesar Rp 38.500.000 tanpa potongan biaya.',
-      'Dua unit pompa tekanan tinggi dan 18 gulung selang 120 meter beroperasi penuh di kanal sekat bakar Kubu Raya.',
+      'Total realisasi dana pengadaan dan operasional pompa sebesar **Rp 38.500.000** *tanpa potongan biaya*.',
+      'Dua unit **pompa tekanan tinggi** dan **18 gulung selang 120 meter** beroperasi penuh di kanal sekat bakar Kubu Raya.',
       'Pembasahan intensif berhasil menahan perambatan api agar tidak mendekati permukiman warga.',
     ],
     image: '/assets/kalimantan/paket-pompa.webp',
     alt: 'Penanganan kabut asap dan lahan gambut di Kubu Raya',
     narrative: [
-      'Kebakaran lahan gambut di Kubu Raya menjalar di bawah permukaan tanah sehingga membutuhkan pasokan air bertekanan tinggi secara terus-menerus untuk membasahi lapisan gambut kering.',
-      'Tim relawan memasang dua titik pompa di tepi kanal terdekat dan membangun sekat basah sepanjang 4 hektare batas lahan yang berbatasan langsung dengan area kebun dan rumah warga.',
+      'Kebakaran lahan gambut di Kubu Raya menjalar *di bawah permukaan tanah* sehingga membutuhkan pasokan air bertekanan tinggi secara terus-menerus untuk membasahi lapisan gambut kering.',
+      'Tim relawan memasang dua titik pompa di tepi kanal terdekat dan membangun **sekat basah sepanjang 4 hektare** batas lahan yang berbatasan langsung dengan area kebun dan rumah warga.',
     ],
     procurementIntro:
-      'Seluruh perlengkapan pompa didatangkan dari Pontianak agar dapat langsung dirakit di lokasi pada hari yang sama, lengkap dengan cadangan bahan bakar untuk operasional 10 hari pertama.',
+      'Seluruh perlengkapan pompa didatangkan dari Pontianak agar dapat langsung dirakit di lokasi pada *hari yang sama*, lengkap dengan cadangan bahan bakar untuk operasional **10 hari pertama**.',
     procurementItems: [
       { label: '2 unit Pompa Air Tekanan Tinggi', amount: 'Rp 21.000.000' },
       { label: '18 gulung Selang Kanvas & Nozel', amount: 'Rp 11.500.000' },
@@ -130,18 +130,18 @@ export const KABAR_REPORTS: readonly KabarReport[] = [
     summary:
       'Logistik penanaman ulang dan pakan darurat satwa telah diamankan di titik operasi utama.',
     takeaways: [
-      'Realisasi dana pemulihan ekosistem tahap awal mencapai Rp 24.000.000 dari donasi publik.',
-      'Sebanyak 1.000 bibit pohon endemik rawa gambut dan pasokan pakan darurat satwa telah tiba di posko rehabilitasi.',
-      'Penanaman dimulai di zona penyangga yang kondisi tanahnya sudah mendingin dan aman dari bara.',
+      'Realisasi dana pemulihan ekosistem tahap awal mencapai **Rp 24.000.000** dari donasi publik.',
+      'Sebanyak **1.000 bibit pohon endemik rawa gambut** dan pasokan pakan darurat satwa telah tiba di posko rehabilitasi.',
+      'Penanaman dimulai di *zona penyangga* yang kondisi tanahnya sudah mendingin dan aman dari bara.',
     ],
     image: '/assets/kalimantan/paket-bibit.webp',
     alt: 'Bibit pohon endemik untuk pemulihan ekosistem di Tanjung Puting',
     narrative: [
-      'Selain penanganan darurat asap bagi warga, kebakaran di sekitar kawasan penyangga Tanjung Puting juga memutus sumber pakan alami satwa liar yang bergantung pada hutan rawa gambut.',
-      'Tim konservasi lokal menyiapkan 1.000 bibit pohon asli Kalimantan—termasuk jelutung rawa dan ramin—yang tahan kondisi basah, sekaligus mendistribusikan pakan darurat di titik pantau.',
+      'Selain penanganan darurat asap bagi warga, kebakaran di sekitar kawasan penyangga Tanjung Puting juga memutus sumber **pakan alami satwa liar** yang bergantung pada hutan rawa gambut.',
+      'Tim konservasi lokal menyiapkan **1.000 bibit pohon asli Kalimantan**—termasuk *jelutung rawa* dan *ramin*—yang tahan kondisi basah, sekaligus mendistribusikan pakan darurat di titik pantau.',
     ],
     procurementIntro:
-      'Pengadaan bibit bekerja sama langsung dengan kelompok tani pembibitan setempat agar tanaman sesuai dengan karakter tanah gambut dan turut menggerakkan ekonomi warga sekitar.',
+      'Pengadaan bibit bekerja sama langsung dengan **kelompok tani pembibitan setempat** agar tanaman sesuai dengan karakter tanah gambut dan turut menggerakkan ekonomi warga sekitar.',
     procurementItems: [
       { label: '1.000 bibit Pohon Endemik Rawa Gambut', amount: 'Rp 12.500.000' },
       { label: 'Paket Pakan Darurat & Vitamin Satwa', amount: 'Rp 7.500.000' },
@@ -176,18 +176,18 @@ export const KABAR_REPORTS: readonly KabarReport[] = [
     summary:
       'Fasilitas pertolongan napas darurat dan perlengkapan lapangan disiagakan 24 jam bagi warga dan relawan.',
     takeaways: [
-      'Total penyaluran untuk posko kesehatan dan regu pemadam Sampit sebesar Rp 29.400.000.',
-      'Sebanyak 32 tabung oksigen portabel beserta unit nebulizer aktif melayani warga dengan keluhan sesak napas.',
+      'Total penyaluran untuk posko kesehatan dan regu pemadam Sampit sebesar **Rp 29.400.000**.',
+      'Sebanyak **32 tabung oksigen portabel** beserta unit *nebulizer* aktif melayani warga dengan keluhan sesak napas.',
       'Regu relawan pemadam juga menerima kacamata pelindung asap, sepatu tahan panas, dan logistik air bersih.',
     ],
     image: '/assets/kalimantan/paket-relawan.webp',
     alt: 'Relawan lapangan menghadapi kebakaran hutan di Sampit',
     narrative: [
-      'Angin kencang di pinggiran Sampit membuat kepulan asap sering berubah arah secara tiba-tiba, baik di permukiman maupun di garis depan pemadaman yang dijaga relawan.',
-      'Dengan hadirnya 32 tabung oksigen portabel dan unit nebulizer di posko siaga 24 jam, warga lansia dan anak-anak dapat memperoleh pertolongan pernapasan pertama tanpa harus menempuh jarak jauh.',
+      'Angin kencang di pinggiran Sampit membuat kepulan asap sering berubah arah *secara tiba-tiba*, baik di permukiman maupun di garis depan pemadaman yang dijaga relawan.',
+      'Dengan hadirnya **32 tabung oksigen portabel** dan unit *nebulizer* di **posko siaga 24 jam**, warga lansia dan anak-anak dapat memperoleh pertolongan pernapasan pertama tanpa harus menempuh jarak jauh.',
     ],
     procurementIntro:
-      'Pengadaan mencakup peralatan medis darurat untuk posko warga sekaligus perlengkapan keselamatan kerja bagi relawan yang bertugas menyisir titik api.',
+      'Pengadaan mencakup **peralatan medis darurat** untuk posko warga sekaligus perlengkapan keselamatan kerja bagi relawan yang bertugas menyisir titik api.',
     procurementItems: [
       { label: '32 unit Tabung Oksigen & Regulator', amount: 'Rp 16.000.000' },
       { label: '6 unit Nebulizer & Masker Uap Anak', amount: 'Rp 6.900.000' },
@@ -222,18 +222,18 @@ export const KABAR_REPORTS: readonly KabarReport[] = [
     summary:
       'Perlengkapan tahan panas dan sepatu lapangan membantu regu menjangkau titik api gambut dalam.',
     takeaways: [
-      'Dana sebesar Rp 31.000.000 disalurkan untuk melengkapi 40 personel regu pemadam sukarela di Ketapang.',
+      'Dana sebesar **Rp 31.000.000** disalurkan untuk melengkapi **40 personel regu pemadam sukarela** di Ketapang.',
       'Setiap personel menerima helm pelindung, kacamata anti-asap, sarung tangan tahan panas, dan sepatu bot lapangan.',
-      'Tambahan selang bertekanan tinggi memperluas jangkauan semprotan hingga 250 meter ke dalam area gambut.',
+      'Tambahan selang bertekanan tinggi memperluas jangkauan semprotan hingga **250 meter** ke dalam area gambut.',
     ],
     image: '/assets/powa/gallery-4.jpg',
     alt: 'Regu pemadam dengan perlengkapan pelindung di Ketapang',
     narrative: [
-      'Banyak titik api di Ketapang berada di lahan gambut dalam yang sulit diakses kendaraan, sehingga relawan harus berjalan kaki sambil membawa gulungan selang dan pompa portabel.',
-      'Kelengkapan alat pelindung diri yang memadai memastikan para relawan dapat bekerja lebih lama di area panas tanpa risiko cedera atau iritasi mata akibat asap pekat.',
+      'Banyak titik api di Ketapang berada di *lahan gambut dalam* yang sulit diakses kendaraan, sehingga relawan harus berjalan kaki sambil membawa gulungan selang dan pompa portabel.',
+      'Kelengkapan **alat pelindung diri** yang memadai memastikan para relawan dapat bekerja lebih lama di area panas *tanpa risiko cedera* atau iritasi mata akibat asap pekat.',
     ],
     procurementIntro:
-      'Pengadaan dilakukan berdasarkan daftar kebutuhan langsung dari koordinator lapangan Ketapang agar ukuran dan spesifikasi perlengkapan sesuai dengan medan gambut setempat.',
+      'Pengadaan dilakukan berdasarkan **daftar kebutuhan langsung** dari koordinator lapangan Ketapang agar ukuran dan spesifikasi perlengkapan sesuai dengan medan gambut setempat.',
     procurementItems: [
       { label: '40 set APD Tahan Panas & Sepatu Bot', amount: 'Rp 19.200.000' },
       { label: '10 gulung Selang Tekanan Tinggi 25m', amount: 'Rp 8.300.000' },
@@ -268,18 +268,18 @@ export const KABAR_REPORTS: readonly KabarReport[] = [
     summary:
       'Dukungan nutrisi dan pemeriksaan paru berkala menjangkau 320 keluarga di sekitar lahan terbakar.',
     takeaways: [
-      'Total realisasi program kesehatan keluarga dan anak di Banjarbaru mencapai Rp 21.600.000.',
-      'Sebanyak 320 keluarga menerima paket vitamin, susu anak, dan pemeriksaan pernapasan gratis di posko warga.',
+      'Total realisasi program kesehatan keluarga dan anak di Banjarbaru mencapai **Rp 21.600.000**.',
+      'Sebanyak **320 keluarga** menerima paket vitamin, susu anak, dan *pemeriksaan pernapasan gratis* di posko warga.',
       'Tim medis sukarela juga memberikan edukasi penanganan awal sesak napas akibat paparan partikel asap.',
     ],
     image: '/assets/powa/gallery-5.jpg',
     alt: 'Paket obat dan perlengkapan kesehatan di Banjarbaru',
     narrative: [
-      'Anak-anak usia sekolah dasar dan balita di sekitar Banjarbaru mengalami paparan asap harian yang menurunkan daya tahan tubuh mereka.',
-      'Bersama dokter dan bidan relawan setempat, SalingBantu membuka layanan pemeriksaan paru berkala sekaligus membagikan paket nutrisi dan vitamin harian untuk menjaga imunitas anak.',
+      'Anak-anak usia sekolah dasar dan balita di sekitar Banjarbaru mengalami *paparan asap harian* yang menurunkan daya tahan tubuh mereka.',
+      'Bersama **dokter dan bidan relawan setempat**, SalingBantu membuka layanan pemeriksaan paru berkala sekaligus membagikan paket nutrisi dan vitamin harian untuk menjaga **imunitas anak**.',
     ],
     procurementIntro:
-      'Seluruh paket vitamin dan kebutuhan nutrisi anak dibeli melalui apotek resmi setempat dengan pengawasan tenaga kesehatan posko.',
+      'Seluruh paket vitamin dan kebutuhan nutrisi anak dibeli melalui **apotek resmi setempat** dengan pengawasan tenaga kesehatan posko.',
     procurementItems: [
       { label: '320 paket Vitamin Anak & Multivitamin', amount: 'Rp 11.200.000' },
       { label: '320 paket Susu Nutrisi & Biskuit Sehat', amount: 'Rp 7.400.000' },
